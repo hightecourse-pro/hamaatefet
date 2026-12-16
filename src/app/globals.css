@@ -514,3 +514,24 @@ textarea.line {
   .ad-side { display: block; flex: none; width: 300px; position: sticky; top: 16px; margin: 24px 0 24px 24px; }
   .ad-bottom { display: none; }
 }
+
+/* «אִימוּגִ'י» of the week (ניהול › אימוג׳י): a column on the right of the thread list on wide screens, a card between the buttons and the list on phones. */
+.forum-grid { display: flex; flex-direction: column; gap: 16px; }
+.forum-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.emoji-side { display: none; }
+.emoji-inline { display: flex; }
+@media (min-width: 1200px) {
+  .forum-grid { flex-direction: row; align-items: flex-start; gap: 22px; }
+  .emoji-side { display: flex; flex: none; width: 272px; position: sticky; top: 16px; margin-top: 14px; }
+  .emoji-inline { display: none; }
+}
+@keyframes emoji-wiggle {
+  0%, 100% { transform: rotate(-8deg) scale(1); }
+  50% { transform: rotate(8deg) scale(1.12); }
+}
+.emoji-anim { animation: emoji-wiggle 1.6s ease-in-out infinite; transform-origin: 50% 70%; }
+@media (prefers-reduced-motion: reduce) { .emoji-anim { animation: none; } }
+
+/* A comment that answers another one: the quoted original, and the flash when the quote is clicked */
+.quote-jump { transition: box-shadow 0.3s; }
+.quote-jump:target { box-shadow: 0 0 0 4px #F6D9CB; }

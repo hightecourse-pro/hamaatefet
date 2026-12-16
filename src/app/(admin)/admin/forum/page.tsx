@@ -13,6 +13,12 @@ import { DIGEST_HOUR, DIGEST_MINUTE } from "@/lib/digest";
 export const metadata = { title: "הפורום" };
 
 const weekAgoIso = () => new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString();
+/** " · הדיון נסגר" or " · פתוח לתגובות עד <date>" for a thread with a closing time. */
+function closingNote(closesAt: string | null): string {
+  if (!closesAt) return "";
+  if (new Date(closesAt).getTime() <= Date.now()) return " · הדיון נסגר";
+  return ` · פתוח לתגובות עד ${new Intl.DateTimeFormat("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric" }).format(new Date(closesAt))}`;
+}
 
 export default async function AdminForumPage() {
   const { email } = await requireAdmin();
@@ -20,7 +26,7 @@ export default async function AdminForumPage() {
   const since = weekAgoIso();
   const [{ data: sections }, { data: posts }, { data: recentComments }, { data: allPosts }, { data: settingRows }] = await Promise.all([
     admin.from("forum_sections").select("*").order("sort_order"),
-    admin.from("posts").select("id, title, created_at, status, pinned, forum_sections(name), profiles!posts_author_id_fkey(first_name, last_name)").order("pinned", { ascending: false }).order("created_at", { ascending: false }).limit(60),
+    admin.from("posts").select("id, title, created_at, status, pinned, kind, closes_at, author_id, forum_sections(name), profiles!posts_author_id_fkey(first_name, last_name)").order("pinned", { ascending: false }).order("created_at", { ascending: false }).limit(60),
     admin.from("comments").select("id, body, created_at, post_id, profiles(first_name, last_name), posts(title)").gte("created_at", since).order("created_at", { ascending: false }).limit(30),
     admin.from("posts").select("section_id"),
     admin.from("settings").select("key, value").in("key", ["digest", "digest_last"]),
@@ -41,9 +47,13 @@ export default async function AdminForumPage() {
   const perSection = new Map<string, number>();
   for (const p of allPosts ?? []) perSection.set(p.section_id, (perSection.get(p.section_id) ?? 0) + 1);
   const counts = new Map<string, number>();
+  const views = new Map<string, number>();
   if (posts?.length) {
-    const { data: cs } = await admin.from("comments").select("post_id").in("post_id", posts.map((p) => p.id));
+    const ids = posts.map((p) => p.id);
+    const authorOf = new Map(posts.map((p) => [p.id, p.author_id]));
+    const [{ data: cs }, { data: vs }] = await Promise.all([admin.from("comments").select("post_id").in("post_id", ids), admin.from("post_views").select("post_id, user_id").in("post_id", ids)]);
     for (const x of cs ?? []) counts.set(x.post_id, (counts.get(x.post_id) ?? 0) + 1);
+    for (const x of vs ?? []) if (authorOf.get(x.post_id) !== x.user_id) views.set(x.post_id, (views.get(x.post_id) ?? 0) + 1);
   }
 
   return (
@@ -53,7 +63,7 @@ export default async function AdminForumPage() {
           <span className="grad">מדורים</span>
         </h1>
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "#5A3348" }}>
-          כל מדור הוא כניסה לדיונים שלו; «הכל» בפורום מראה את כולם יחד. בעריכה קובעים את השם והפירוט, מה החברות עושות במדור (כפתור אחד בלבד, בתוך המדור: דיון חדש / «מבקשת» / שאלה לצוות / הצעה לצוות / שום דבר) עם הנוסח שלו, וכללי הבית של המדור (ריק = הכלליים מ«תוכן האתר»). ב«הכל» אין כפתור. הצוות תמיד פותח דיונים בכל מדור.
+          כל מדור הוא כניסה לדיונים שלו; «הכל» בפורום מראה את כולם יחד. בעריכה קובעים את השם והפירוט, מה החברות עושות במדור (כפתור אחד בלבד, בתוך המדור: דיון חדש / «מבקשת» / שאלה לצוות / הצעה לצוות / שום דבר) עם הנוסח שלו – הכפתור, כותרת הטופס, כפתור השליחה והשדות – כמה ימים הדיונים פתוחים לתגובות, וכללי הבית של המדור (ריק = הכלליים מ«תוכן האתר»). ב«הכל» אין כפתור. הצוות תמיד פותח דיונים בכל מדור, ובמדור של שאלות לצוות גם מפרסם «שאלה ותשובה». שאר הטקסטים (כותרות, רמזים, הודעות) – ב«תוכן האתר», עם תיבת החיפוש.
         </p>
         {(sections ?? []).map((s) => (
           <SectionEditor key={s.id} s={s} postCount={perSection.get(s.id) ?? 0} />
@@ -80,7 +90,9 @@ export default async function AdminForumPage() {
                   {q.title}
                 </Link>
                 <span style={{ fontSize: 13, color: "#6A4558" }}>
-                  {q.forum_sections?.name} · {`${q.profiles?.first_name ?? ""} ${q.profiles?.last_name ?? ""}`.trim() || "צוות"} · {timeAgo(q.created_at)} · {counts.get(q.id) ?? 0} תגובות
+                  {q.forum_sections?.name} · {`${q.profiles?.first_name ?? ""} ${q.profiles?.last_name ?? ""}`.trim() || "צוות"} · {timeAgo(q.created_at)} · {counts.get(q.id) ?? 0} תגובות · {views.get(q.id) ?? 0} צפו
+                  {q.kind === "qa" && " · שאלה ותשובה"}
+                  {closingNote(q.closes_at)}
                   {q.status === "hidden" && " · מוסתר"}
                   {q.pinned && " · מוצמד"}
                 </span>

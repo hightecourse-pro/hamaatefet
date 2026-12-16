@@ -31,7 +31,7 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
   const admin = createAdminClient();
   let query = admin
     .from("team_messages")
-    .select("id, kind, subject, body, page, status, created_at, handled_at, profiles!team_messages_user_id_fkey(id, first_name, last_name, email, phone), forum_sections(name)")
+    .select("id, kind, subject, body, page, status, created_at, handled_at, profiles!team_messages_user_id_fkey(id, first_name, last_name, email, phone), forum_sections(key, name, visible)")
     .order("created_at", { ascending: false })
     .limit(200);
   if (status !== "all") query = query.eq("status", status);
@@ -59,7 +59,7 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
           </span>
         </div>
         <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "#5A3348" }}>
-          כל מה שמגיע מהכפתור הצף «יש לך משהו לספר לנו?», מכפתורי «שאלה ל…» במדורים ומ«בקשה לנושא». כל פנייה נשלחת גם למייל של הצוות, עם כתובת השולחת כ-reply-to – אפשר לענות ישירות מהמייל ואז לסמן כאן «טופל».
+          כל מה שמגיע מהכפתור הצף «יש לך משהו לספר לנו?», מכפתורי «שאלה ל…» במדורים ומ«בקשה לנושא». כל פנייה נשלחת גם למייל של הצוות, עם כתובת השולחת כ-reply-to – אפשר לענות ישירות מהמייל ואז לסמן כאן «טופל». שאלה ממדור של שאלות אפשר לפרסם בפורום כ«שאלה ותשובה» (עם התשובה של המומחית) – הכפתור ליד הפנייה.
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
           {FILTERS.map((f) => (
@@ -138,6 +138,11 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
                   <a href={`mailto:${p.email}?subject=${mailSubject}`} className="btn-sm" style={{ textDecoration: "none" }}>
                     מענה במייל
                   </a>
+                )}
+                {m.kind === "question" && m.forum_sections?.key && m.forum_sections.visible && (
+                  <Link href={`/forum?section=${m.forum_sections.key}&qa=${m.id}`} target="_blank" rel="noopener" className="btn-sm" style={{ textDecoration: "none", background: "#FFF4E8", borderColor: "#F5D7BD" }} title="פותח את טופס «שאלה ותשובה» במדור עם השאלה הזו – מוסיפים את התשובה ומפרסמים; הפנייה תסומן כטופלה">
+                    פרסום כשאלה ותשובה
+                  </Link>
                 )}
                 <ActionButton className="btn-sm-rust" confirm="למחוק את הפנייה?" action={deleteMessage.bind(null, m.id)}>
                   מחיקה

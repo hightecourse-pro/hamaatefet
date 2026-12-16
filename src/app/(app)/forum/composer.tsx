@@ -17,6 +17,9 @@ export interface ComposerLock {
   rules: string[];
   /** Help section: "asking" = «מבקשת» only (members), "both" = the choice (the team). */
   helpKind?: "asking" | "offering" | "both";
+  /** The section's own form title / submit wording (ניהול › הפורום › עריכה); empty = the defaults. */
+  title?: string;
+  submit?: string;
 }
 
 /** What the section is for: its description and house rules, shown inside the form. */
@@ -88,7 +91,7 @@ export function Composer({ sections, preselect, lock, userId, copy, onCancel }: 
   return (
     <section id="composer" style={{ background: "#FBF1EA", border: "2px solid #EAD3C6", borderRadius: 22, padding: 20, display: "flex", flexDirection: "column", gap: 12, boxShadow: "6px 6px 0 #4A1942" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <h2 style={{ margin: 0, fontSize: 21, fontWeight: 700 }}>{lock ? t("forum.composer.title_in", { מדור: lock.name }) : t("forum.composer.title")}</h2>
+        <h2 style={{ margin: 0, fontSize: 21, fontWeight: 700 }}>{lock ? lock.title || t("forum.composer.title_in", { מדור: lock.name }) : t("forum.composer.title")}</h2>
         {onCancel && (
           <button type="button" className="btn-link" onClick={onCancel} style={{ fontSize: 14 }}>
             {t("forum.composer.cancel")}
@@ -161,7 +164,7 @@ export function Composer({ sections, preselect, lock, userId, copy, onCancel }: 
             </svg>
           </button>
           <button type="submit" className="btn-primary" disabled={pending || uploading} style={{ height: 48, padding: "0 24px" }}>
-            {pending ? t("forum.composer.busy") : uploading ? t("forum.composer.uploading") : t("forum.composer.button")}
+            {pending ? t("forum.composer.busy") : uploading ? t("forum.composer.uploading") : lock?.submit || t("forum.composer.button")}
           </button>
           {imageName && <span style={{ fontSize: 13, color: "#2F6B3A" }}>{t("forum.composer.attached", { קובץ: imageName })}</span>}
         </div>

@@ -44,8 +44,23 @@ test.describe("member flows", () => {
     await expect(page.getByText("תגובה אוטומטית 🎉")).toBeVisible();
     await expect(page.getByText("את", { exact: true })).toBeVisible();
 
+    // A reply to that comment (WhatsApp style): the strip above the box names her, the sent bubble quotes the original.
+    await page.getByRole("button", { name: "השיבי" }).first().click();
+    await expect(page.getByTestId("reply-strip")).toContainText("בתגובה לחברה בדיקה");
+    await page.locator('[data-rich-editor="comment"]').click();
+    await page.keyboard.type("QA תגובה על התגובה");
+    await page.getByRole("button", { name: "שולחת" }).click();
+    await expect(page.getByText("QA תגובה על התגובה")).toBeVisible();
+    const quote = page.getByTestId("comment-quote");
+    await expect(quote).toHaveCount(1);
+    await expect(quote).toContainText("חברה בדיקה");
+    await expect(quote).toContainText("תגובה אוטומטית");
+    await expect(page.getByTestId("reply-strip")).toHaveCount(0);
+
     await page.getByRole("link", { name: /לכל הדיונים/ }).click();
-    await expect(page.locator("a.trow", { hasText: "QA דיון פתוח" })).toContainText("1");
+    await expect(page.locator("a.trow", { hasText: "QA דיון פתוח" })).toContainText("2");
+    // The view count belongs to the thread's author and the team – not to her on the team's thread.
+    await expect(page.locator("a.trow", { hasText: "QA דיון פתוח" }).getByTestId("thread-views")).toHaveCount(0);
     await page.goto(`/forum?q=${encodeURIComponent("QA דיון פתוח")}`);
     await expect(page.locator("a.trow", { hasText: "QA דיון פתוח" })).toBeVisible();
     await page.goto("/forum?section=content");
@@ -71,6 +86,8 @@ test.describe("member flows", () => {
     await composer.getByRole("button", { name: "שולחת לפורום" }).click();
     await expect(page).toHaveURL(/\/forum\/[0-9a-f-]+/);
     await expect(page.getByRole("heading", { name: /QA דיון של חברה/, level: 1 })).toBeVisible();
+    // Her own thread: she sees how many entered it (nobody yet – her own visits do not count).
+    await expect(page.getByTestId("thread-views")).toContainText("0 צפו");
     page.once("dialog", (d) => d.accept());
     await page.getByRole("button", { name: "מחיקה" }).first().click();
     await expect(page).toHaveURL(/\/forum$/);
@@ -121,6 +138,46 @@ test.describe("member flows", () => {
     await page.fill('textarea[name="description"]', "תיאור אוטומטי של הערב.");
     await page.getByRole("button", { name: "חותמת על הצ׳ק" }).click();
     await expect(page.getByText("הצ׳ק נחתם!")).toBeVisible();
+  });
+
+  test("the emoji of the week beside the forum: this week's first, arrows to the previous week, the song link; a card on a phone", async ({ page }) => {
+    await page.goto("/forum");
+    const side = page.getByTestId("emoji-side");
+    await expect(side).toBeVisible();
+    await expect(side.getByTestId("emoji-name")).toHaveText("QA פרח השבוע");
+    await expect(side.getByText("QA פריחה קטנה של תחילת שבוע")).toBeVisible();
+    await expect(side.getByText("QA שורה שנייה")).toBeVisible();
+    await expect(side.getByRole("link", { name: /QA שיר של פרח/ })).toHaveAttribute("href", "https://example.com/qa-song");
+    await expect(side.getByText("1 מתוך 2")).toBeVisible();
+    await side.getByRole("button", { name: "לשבוע הקודם" }).click();
+    await expect(side.getByTestId("emoji-name")).toHaveText("QA שמש של שבוע שעבר");
+    await expect(side.getByRole("button", { name: "לשבוע הקודם" })).toBeDisabled();
+    await side.getByRole("button", { name: "לשבוע הבא" }).click();
+    await expect(side.getByTestId("emoji-name")).toHaveText("QA פרח השבוע");
+    await expect(page.getByTestId("emoji-inline")).toBeHidden();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByTestId("emoji-inline")).toBeVisible();
+    await expect(side).toBeHidden();
+  });
+
+  test("the members' list: names and birth months only, search, her own cheques", async ({ page }) => {
+    await page.goto("/members");
+    await expect(page.getByRole("heading", { name: "המשתתפות", level: 1 })).toBeVisible();
+    const mine = page.locator('[data-testid="member-row"]', { hasText: "חברה בדיקה" });
+    await expect(mine).toBeVisible();
+    await expect(mine).toContainText("ילידת");
+    await expect(mine).toContainText("את");
+    // Her own cheque (signed in the millionaire test) – and nobody else's while the team keeps them private.
+    await expect(mine.getByTestId("member-cheques")).toContainText("המיליונים שלי · 1");
+    await mine.getByTestId("member-cheques").click();
+    await expect(mine.getByText("QA ערב בדיקה")).toBeVisible();
+    const admin = page.locator('[data-testid="member-row"]', { hasText: "מנהלת בדיקה" });
+    await expect(admin).toBeVisible();
+    await expect(admin.getByTestId("member-cheques")).toHaveCount(0);
+    await expect(page.getByText(/@/)).toHaveCount(0);
+    await page.goto("/members?q=" + encodeURIComponent("אורחת"));
+    await expect(page.locator('[data-testid="member-row"]')).toHaveCount(1);
+    await expect(page.locator('[data-testid="member-row"]').first()).toContainText("אורחת בדיקה");
   });
 
   test("birthday: host view, topic team, RSVP, agenda", async ({ page }) => {

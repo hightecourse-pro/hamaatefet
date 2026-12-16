@@ -33,7 +33,7 @@ try {
     const r = await fetch(`${BASE}/api/cron/daily-digest`);
     ok("cron daily-digest refuses without secret", r.status === 401, `status=${r.status}`);
   }
-  for (const path of ["/home", "/forum", "/admin", "/admin/ads"]) {
+  for (const path of ["/home", "/forum", "/members", "/admin", "/admin/ads", "/admin/emoji"]) {
     const r = await fetch(`${BASE}${path}`, { redirect: "manual" });
     ok(`gated ${path} redirects`, r.status >= 300 && r.status < 400 && (r.headers.get("location") ?? "").includes("/login"), `status=${r.status}`);
   }
@@ -42,7 +42,8 @@ try {
   await login(m, MEMBER);
   const checks = [
     ["/home", ["איזו המעטפָאן", "הפורום", "המיליונרית", "חודש טוב"]],
-    ["/forum", ["הפורום", "כללי הבית", "יש לך משהו לספר לנו?"]],
+    ["/forum", ["הפורום", "כללי הבית", "יש לך משהו לספר לנו?", "אִימוּגִ'י", "QA פרח השבוע"]],
+    ["/members", ["המשתתפות", "חברה בדיקה", "ילידת", "חברות"]],
     ["/millionaire", ["המיליונרית", "איך זה עובד?", "הצ׳ק שלך"]],
     ["/birthday", ["חוגגות", "המפגש החודשי הקרוב", "מה מחכה לנו במפגש"]],
     ["/profile", ["החשבון שלי", "מתי נולדת?", "פרטים אישיים"]],
@@ -61,9 +62,10 @@ try {
   const a = await (await browser.newContext({ viewport: { width: 1440, height: 950 } })).newPage();
   await login(a, ADMIN);
   const adminChecks = [
-    ["/admin", ["משתתפות", "ממתינות לאישור", "ייצוא לאקסל"]],
-    ["/admin/forum", ["מדורים", "הדיונים", "עריכה", "הסיכום היומי במייל", "שליחת דוגמה אליי"]],
+    ["/admin", ["משתתפות", "ממתינות לאישור", "ייצוא לאקסל", "רשימת המשתתפות לחברות"]],
+    ["/admin/forum", ["מדורים", "הדיונים", "עריכה", "הסיכום היומי במייל", "שליחת דוגמה אליי", "צפו"]],
     ["/admin/ads", ["פרסומות", "העלאת פרסומת", "300 פיקסלים"]],
+    ["/admin/emoji", ["אִימוּגִ'י", "אימוג׳י חדש", "QA פרח השבוע", "השבוע"]],
     ["/admin/inbox", ["פניות", "המעטפת בהרצה"]],
     ["/admin/content", ["תוכן האתר", "חיפוש טקסט", "תפריט ראשי", "שדות הטפסים", "מיילים מהמערכת", "מיילי אימות וסיסמה"]],
     ["/admin/millionaire", ["הצעות אירוח"]],

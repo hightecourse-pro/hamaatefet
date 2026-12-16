@@ -18,7 +18,7 @@ try {
 } catch (e) {
   ok("public /login sponsor logos", false, String(e).slice(0, 100));
 }
-for (const path of ["/", "/home", "/forum", "/millionaire", "/birthday", "/profile", "/admin", "/admin/events", "/admin/ads", "/pending", "/welcome"]) {
+for (const path of ["/", "/home", "/forum", "/members", "/millionaire", "/birthday", "/profile", "/admin", "/admin/events", "/admin/ads", "/admin/emoji", "/pending", "/welcome"]) {
   const r = await fetch(`${BASE}${path}`, { redirect: "manual" });
   ok(`gated ${path} redirects`, r.status >= 300 && r.status < 400 && (r.headers.get("location") ?? "").includes("/login"), `status=${r.status}`);
 }
