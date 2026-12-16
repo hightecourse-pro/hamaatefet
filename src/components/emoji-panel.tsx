@@ -22,7 +22,7 @@ export function EmojiPanel({ weeks, place, copy }: { weeks: EmojiWeek[]; place: 
   const hasPrev = i < weeks.length - 1;
   const hasNext = i > 0;
   return (
-    <aside className={place === "side" ? "emoji-side" : "emoji-inline"} data-testid={`emoji-${place}`} aria-label={t("emoji.title")} style={{ background: "#FFFFFF", border: "2px solid #F0E2D8", borderRadius: 22, padding: "16px 16px 14px", display: "flex", flexDirection: "column", gap: 10, boxShadow: "6px 6px 0 #FCE3CC" }}>
+    <aside className={place === "side" ? "emoji-side" : "emoji-inline"} data-testid={`emoji-${place}`} aria-label={t("emoji.title")} style={{ background: "#FFFFFF", border: "2px solid #F0E2D8", borderRadius: 22, padding: "16px 16px 14px", flexDirection: "column", gap: 10, boxShadow: "6px 6px 0 #FCE3CC" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
           <span style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.1 }}>

@@ -535,3 +535,4 @@ textarea.line {
 /* A comment that answers another one: the quoted original, and the flash when the quote is clicked */
 .quote-jump { transition: box-shadow 0.3s; }
 .quote-jump:target { box-shadow: 0 0 0 4px #F6D9CB; }
+.emoji-side, .emoji-inline { flex-direction: column; }

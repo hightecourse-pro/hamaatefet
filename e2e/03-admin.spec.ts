@@ -271,7 +271,7 @@ test.describe("admin", () => {
     await page.goto("/admin/forum");
     const card = page.getByTestId("digest-card");
     await expect(card.getByRole("heading", { name: "הסיכום היומי במייל" })).toBeVisible();
-    await expect(card.getByText("12:30")).toBeVisible();
+    await expect(card.getByText("12:30").first()).toBeVisible();
     const sw = card.getByRole("checkbox", { name: "הסיכום היומי פעיל" });
     await expect(sw).toBeChecked();
     await Promise.all([page.waitForResponse((r) => r.request().method() === "POST" && r.ok()), sw.uncheck()]);
@@ -312,15 +312,15 @@ test.describe("admin", () => {
   test("inbox: the team sees the requests, marks one handled, filters", async ({ page }) => {
     await page.goto("/admin/inbox");
     await expect(page.getByRole("heading", { name: "פניות" })).toBeVisible();
-    // "QA תקלה" comes from the member spec's floating-button test; "QA שאלה" from the forum test above.
+    // "QA תקלה" comes from the member spec's floating-button test; "QA שאלה" from the forum test above (handled there by its publication as Q&A).
     const card = page.locator("article", { hasText: "QA תקלה" }).first();
     await expect(card).toBeVisible();
     await expect(card.getByText("דיווח על תקלה")).toBeVisible();
-    await expect(page.locator("article", { hasText: "QA שאלה" }).first()).toContainText("שאלה לצוות");
     await card.getByRole("button", { name: "סימון כטופל" }).click();
     await expect(card.getByText(/טופל/)).toBeVisible();
     await page.goto("/admin/inbox?status=handled");
     await expect(page.locator("article", { hasText: "QA תקלה" })).toBeVisible();
+    await expect(page.locator("article", { hasText: "QA שאלה" }).first()).toContainText("שאלה לצוות");
     await page.goto("/admin/inbox?status=new&kind=topic");
     await expect(page.locator("article").first()).toContainText("בקשה לנושא");
   });

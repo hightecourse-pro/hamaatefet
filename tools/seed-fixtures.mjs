@@ -156,7 +156,11 @@ if (!agendaCount) {
 }
 // A millionaire evening to RSVP to.
 const { data: evening } = await admin.from("events").select("id").eq("type", "millionaire").eq("title", "ערב סיפורים עם רות").maybeSingle();
+const eveningDate = new Date(Date.now() + 20 * 24 * 3600 * 1000).toISOString().slice(0, 10);
 if (!evening) {
-  await admin.from("events").insert({ type: "millionaire", title: "ערב סיפורים עם רות", description: "סיפור אחד, שלא סיפרתי לאף אחת.", event_date: new Date(Date.now() + 20 * 24 * 3600 * 1000).toISOString().slice(0, 10), start_time: "20:30", end_time: "22:00", location: "אצל רות, בית וגן", kind: "story", host_name: "רות", capacity: 12, published: true });
+  await admin.from("events").insert({ type: "millionaire", title: "ערב סיפורים עם רות", description: "סיפור אחד, שלא סיפרתי לאף אחת.", event_date: eveningDate, start_time: "20:30", end_time: "22:00", location: "אצל רות, בית וגן", kind: "story", host_name: "רות", capacity: 12, published: true });
+} else {
+  // Its date drifts into the past between runs; the millionaire page lists future evenings only.
+  await admin.from("events").update({ event_date: eveningDate, published: true }).eq("id", evening.id);
 }
 console.log(`fixtures ready on ${env}: this month=${thisMonth}, party ${dateStr}`);
