@@ -15,7 +15,7 @@ export const metadata = { title: "אִימוּגִ'י" };
 export default async function AdminEmojiPage() {
   await requireAdmin();
   const admin = createAdminClient();
-  const { data: weeks } = await admin.from("emoji_weeks").select("*").order("week_start", { ascending: false });
+  const { data: weeks } = await admin.from("emoji_weeks").select("*").order("week_start", { ascending: false }).order("created_at", { ascending: false });
   const rows = weeks ?? [];
   const today = todayIsrael();
   const currentId = rows.find((w) => w.published && w.week_start <= today)?.id ?? null;

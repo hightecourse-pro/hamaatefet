@@ -25,7 +25,7 @@ export function todayIsrael(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
-/** The published weeks up to today, newest first (this week's is the first). RLS hides the future ones from members anyway. */
+/** The published weeks up to today, newest first (this week's is the first; two in one week → the one added last). RLS hides the future ones from members anyway. */
 export async function listEmojiWeeks(supabase: SupabaseClient<Database>, limit = 60): Promise<EmojiWeek[]> {
   try {
     const { data } = await supabase
@@ -34,6 +34,7 @@ export async function listEmojiWeeks(supabase: SupabaseClient<Database>, limit =
       .eq("published", true)
       .lte("week_start", todayIsrael())
       .order("week_start", { ascending: false })
+      .order("created_at", { ascending: false })
       .limit(limit);
     return data ?? [];
   } catch {

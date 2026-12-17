@@ -148,11 +148,18 @@ test.describe("member flows", () => {
     await expect(side.getByText("QA פריחה קטנה של תחילת שבוע")).toBeVisible();
     await expect(side.getByText("QA שורה שנייה")).toBeVisible();
     await expect(side.getByRole("link", { name: /QA שיר של פרח/ })).toHaveAttribute("href", "https://example.com/qa-song");
-    await expect(side.getByText("1 מתוך 2")).toBeVisible();
-    await side.getByRole("button", { name: "לשבוע הקודם" }).click();
+    await expect(side.getByText(/^1 מתוך \d+$/)).toBeVisible();
+    // The team adds real weeks on staging too, so walk back until last week's QA sun (the seed's oldest) instead of assuming it is one step away.
+    for (let i = 0; i < 8 && (await side.getByTestId("emoji-name").textContent()) !== "QA שמש של שבוע שעבר"; i++) {
+      await side.getByRole("button", { name: "לשבוע הקודם" }).click();
+    }
     await expect(side.getByTestId("emoji-name")).toHaveText("QA שמש של שבוע שעבר");
-    await expect(side.getByRole("button", { name: "לשבוע הקודם" })).toBeDisabled();
-    await side.getByRole("button", { name: "לשבוע הבא" }).click();
+    const counter = (await side.getByText(/^\d+ מתוך \d+$/).textContent()) ?? "";
+    const [, at, of] = counter.match(/^(\d+) מתוך (\d+)$/) ?? [];
+    if (at === of) await expect(side.getByRole("button", { name: "לשבוע הקודם" })).toBeDisabled();
+    for (let i = 0; i < 8 && (await side.getByTestId("emoji-name").textContent()) !== "QA פרח השבוע"; i++) {
+      await side.getByRole("button", { name: "לשבוע הבא" }).click();
+    }
     await expect(side.getByTestId("emoji-name")).toHaveText("QA פרח השבוע");
     await expect(page.getByTestId("emoji-inline")).toBeHidden();
     await page.setViewportSize({ width: 390, height: 844 });

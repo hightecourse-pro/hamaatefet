@@ -225,7 +225,7 @@ test.describe("admin", () => {
     await expect(side.getByTestId("emoji-name")).toHaveText("QA בלון");
     await expect(side.getByText("QA עולה למעלה")).toBeVisible();
     await expect(side.getByRole("link", { name: /QA שיר הבלון/ })).toHaveAttribute("href", "https://example.com/qa-balloon");
-    await expect(side.getByText("1 מתוך 3")).toBeVisible();
+    await expect(side.getByText(/^1 מתוך \d+$/)).toBeVisible();
 
     await row.getByRole("button", { name: "עריכה" }).click();
     const edit = row.getByTestId("emoji-edit-form");
