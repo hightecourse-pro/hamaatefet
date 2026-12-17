@@ -309,6 +309,37 @@ test.describe("admin", () => {
     await expect(page.locator('[data-testid="ad-row"]', { hasText: "QA פרסומת" }).first()).toBeVisible();
   });
 
+  test("ad promo: with no active ad the members see «המקום הזה יכול להיות שלך», the toggle hides it", async ({ page }) => {
+    const posted = () => page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
+    const seededAd = () => page.locator('[data-testid="ad-row"]', { hasText: "QA פרסומת" }).first().getByRole("checkbox", { name: "מוצגת לחברות" });
+    await page.goto("/admin/ads");
+    await Promise.all([posted(), seededAd().uncheck()]);
+
+    await page.goto("/home");
+    const promo = page.getByTestId("ad-promo-side");
+    await expect(promo).toBeVisible();
+    await expect(promo.getByText("פינת הפרסום")).toBeVisible();
+    await expect(promo.getByText("המקום הזה יכול להיות שלך")).toBeVisible();
+    const href = await promo.getByRole("link", { name: "פני כאן להצעת מחיר" }).getAttribute("href");
+    expect(href).toMatch(/^mailto:chadofun@gmail\.com\?subject=/);
+    await expect(page.getByTestId("ad-side")).toHaveCount(0);
+    await expect(page.getByTestId("ad-promo-bottom")).toBeHidden();
+
+    await page.goto("/admin/ads");
+    await Promise.all([posted(), page.getByTestId("ads-promo-card").getByRole("checkbox").uncheck()]);
+    await page.goto("/home");
+    await expect(page.getByTestId("ad-promo-side")).toHaveCount(0);
+    await expect(page.getByTestId("ad-side")).toHaveCount(0);
+
+    // Back to the seeded state: promo on, the QA ad shown.
+    await page.goto("/admin/ads");
+    await Promise.all([posted(), page.getByTestId("ads-promo-card").getByRole("checkbox").check()]);
+    await Promise.all([posted(), seededAd().check()]);
+    await page.goto("/home");
+    await expect(page.getByTestId("ad-side").getByRole("img", { name: "QA פרסומת" })).toBeVisible();
+    await expect(page.getByTestId("ad-promo-side")).toHaveCount(0);
+  });
+
   test("inbox: the team sees the requests, marks one handled, filters", async ({ page }) => {
     await page.goto("/admin/inbox");
     await expect(page.getByRole("heading", { name: "פניות" })).toBeVisible();

@@ -78,6 +78,7 @@ await admin.from("settings").upsert({ key: "launch_nudge", value: { enabled: tru
 await admin.from("settings").upsert({ key: "digest", value: { enabled: true } });
 // The members' list: the cheques («המיליונים שלה») for the team only, until the owner opens them (the specs flip it and flip it back).
 await admin.from("settings").upsert({ key: "members_cheques", value: { visibility: "admin" } });
+await admin.from("settings").upsert({ key: "ads_promo", value: { enabled: true } });
 
 // «אִימוּגִ'י» of the week: this week's (yesterday, so a week the admin spec adds "today" comes first) and last week's, for the arrows.
 await admin.from("emoji_weeks").delete().like("name", "QA %");

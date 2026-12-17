@@ -380,6 +380,16 @@ export async function setDigestEnabled(enabled: boolean): Promise<AdminState> {
   return { error: null, ok: enabled ? "הסיכום היומי פעיל." : "הסיכום היומי כבוי." };
 }
 
+/** While no ad is active: show the invitation to advertise («המקום הזה יכול להיות שלך») or nothing. */
+export async function setAdsPromoEnabled(enabled: boolean): Promise<AdminState> {
+  await requireAdmin();
+  const admin = createAdminClient();
+  const { error } = await admin.from("settings").upsert({ key: "ads_promo", value: { enabled }, updated_at: new Date().toISOString() });
+  if (error) return { error: "לא הצלחנו לשמור." };
+  revalidateAdmin(["/home", "/forum"]);
+  return { error: null, ok: enabled ? "ההזמנה לפרסם מוצגת כשאין פרסומת." : "ההזמנה לפרסם כבויה – בלי פרסומת, אין משבצת." };
+}
+
 /** The last seven days as one digest, to the signed-in admin only; nothing is recorded. */
 export async function sendDigestSampleToMe(): Promise<AdminState> {
   const { profile, email } = await requireAdmin();

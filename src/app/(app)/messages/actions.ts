@@ -18,9 +18,18 @@ export interface MessageState {
 /**
  * A message to the team: a bug report from the floating widget, a question
  * from a section's "ask" button, or a topic request in a team-only section.
- * Stored in team_messages (the admin inbox) and mailed to the active admins
- * with reply-to = the member, so they can answer straight from the mail.
+ * Stored in team_messages (the admin inbox) and mailed with reply-to = the
+ * member, so the team can answer straight from the mail: questions and topic
+ * requests go to the active admins, a bug report only to the business address
+ * set in the content registry (widget.bug_mail; admins are the fallback).
  */
+function parseMails(s: string): string[] {
+  return s
+    .split(/[,;\s]+/)
+    .map((m) => m.trim())
+    .filter((m) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m));
+}
+
 export async function sendTeamMessage(kind: MessageKind, _prev: MessageState, fd: FormData): Promise<MessageState> {
   const { userId, profile, email } = await requireActive();
   const c = await getContent();
@@ -43,7 +52,11 @@ export async function sendTeamMessage(kind: MessageKind, _prev: MessageState, fd
       admin.from("profiles").select("email").eq("role", "admin").eq("status", "active"),
       sectionId ? admin.from("forum_sections").select("name").eq("id", sectionId).maybeSingle() : Promise.resolve({ data: null }),
     ]);
-    const emails = (admins ?? []).map((a) => a.email).filter(Boolean);
+    let emails = (admins ?? []).map((a) => a.email).filter(Boolean);
+    if (kind === "bug") {
+      const bugMails = parseMails(c.get("widget.bug_mail"));
+      if (bugMails.length) emails = bugMails;
+    }
     if (emails.length) {
       const built = teamMessageEmail(c, { kindLabel: c.get(`widget.kind.${kind}`), name: displayName(profile), subject, body: body || subject, section: section.data?.name ?? "", page }, `${getSiteUrl()}/admin/inbox`);
       await sendEmailToMany(emails, built.subject, built.html, email);
