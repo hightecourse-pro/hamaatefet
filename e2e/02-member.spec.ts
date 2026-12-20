@@ -145,6 +145,7 @@ test.describe("member flows", () => {
     const side = page.getByTestId("emoji-side");
     await expect(side).toBeVisible();
     await expect(side.getByTestId("emoji-name")).toHaveText("QA פרח השבוע");
+    await expect(side.getByTestId("emoji-credit")).toHaveText("מגישה: דקלה");
     await expect(side.getByText("QA פריחה קטנה של תחילת שבוע")).toBeVisible();
     await expect(side.getByText("QA שורה שנייה")).toBeVisible();
     await expect(side.getByRole("link", { name: /QA שיר של פרח/ })).toHaveAttribute("href", "https://example.com/qa-song");
