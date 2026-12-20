@@ -21,6 +21,8 @@ export function EmojiPanel({ weeks, place, copy }: { weeks: EmojiWeek[]; place: 
   // Newest first: "previous week" moves to a higher index, "next week" to a lower one.
   const hasPrev = i < weeks.length - 1;
   const hasNext = i > 0;
+  // «מגישה: דקלה» under the column's name (the owner, 20.12); a hyphen in «תוכן האתר» hides the line.
+  const credit = (copy["emoji.credit"] ?? "").trim();
   return (
     <aside className={place === "side" ? "emoji-side" : "emoji-inline"} data-testid={`emoji-${place}`} aria-label={t("emoji.title")} style={{ background: "#FFFFFF", border: "2px solid #F0E2D8", borderRadius: 22, padding: "16px 16px 14px", flexDirection: "column", gap: 10, boxShadow: "6px 6px 0 #FCE3CC" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
@@ -31,6 +33,11 @@ export function EmojiPanel({ weeks, place, copy }: { weeks: EmojiWeek[]; place: 
           <span className="hand" style={{ fontSize: 15, color: "#A3304A" }}>
             {t("emoji.subtitle")}
           </span>
+          {credit && credit !== "-" && (
+            <span data-testid="emoji-credit" style={{ fontSize: 13, color: "#9A7F8C", marginTop: 2 }}>
+              {credit}
+            </span>
+          )}
         </div>
       </div>
       <div key={w.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 6 }}>
