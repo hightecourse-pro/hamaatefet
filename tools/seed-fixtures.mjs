@@ -83,9 +83,10 @@ await admin.from("settings").upsert({ key: "ads_promo", value: { enabled: true }
 // «אִימוּגִ'י» of the week: this week's (yesterday, so a week the admin spec adds "today" comes first) and last week's, for the arrows.
 await admin.from("emoji_weeks").delete().like("name", "QA %");
 {
+  // «QA פרח השבוע» starts TODAY: the team keeps a real emoji for the current week on staging, and the panel sorts week_start desc, created_at desc – a seeded row of today, inserted at run start, is the newest and shows first.
   const israel = (daysAgo) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(Date.now() - daysAgo * 24 * 3600 * 1000));
   const { error: emojiErr } = await admin.from("emoji_weeks").insert([
-    { week_start: israel(1), symbol: "🌸", name: "QA פרח השבוע", description: "QA פריחה קטנה של תחילת שבוע", poem: "QA שורה ראשונה של השיר\nQA שורה שנייה", song_title: "QA שיר של פרח", song_url: "https://example.com/qa-song", animate: true, published: true },
+    { week_start: israel(0), symbol: "🌸", name: "QA פרח השבוע", description: "QA פריחה קטנה של תחילת שבוע", poem: "QA שורה ראשונה של השיר\nQA שורה שנייה", song_title: "QA שיר של פרח", song_url: "https://example.com/qa-song", animate: true, published: true },
     { week_start: israel(8), symbol: "☀️", name: "QA שמש של שבוע שעבר", description: "QA חום של שבוע שעבר", poem: "", song_title: "", song_url: "", animate: false, published: true },
   ]);
   if (emojiErr) throw new Error("qa emoji insert: " + emojiErr.message);
