@@ -74,8 +74,9 @@ test.describe("admin", () => {
     // The section's own house rules replace the general ones in the fold.
     await page.getByText("כללי הבית בדיונים קבוצתיים").click();
     await expect(page.getByText("QA כלל שני")).toBeVisible();
-    // The team itself always sees «דיון חדש»; a member sees the section's one button – here the question.
-    await expect(page.getByRole("button", { name: "דיון חדש" })).toBeVisible();
+    // In a section of questions the team's only button is «שאלה ותשובה» (a plain thread there confused the team – the owner, 20.12); a member sees the section's one button – here the question.
+    await expect(page.getByRole("button", { name: "דיון חדש" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "שאלה ותשובה" })).toBeVisible();
     const memberCtx = await browser.newContext({ storageState: STATE.member });
     const member = await memberCtx.newPage();
     await member.goto("/forum?section=talk");

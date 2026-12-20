@@ -76,7 +76,7 @@ export function QaComposer({ section, info, defaultDays, prefill, copy, onCancel
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
           <label style={{ ...LABEL, flex: "2 1 220px" }}>
             {t("forum.qa.answer_by")}
-            <input className="fld" name="answer_by" type="text" maxLength={60} style={{ height: 50 }} />
+            <input className="fld" name="answer_by" type="text" maxLength={60} defaultValue={t("forum.qa.answer_by_default")} style={{ height: 50 }} />
           </label>
           <label style={{ ...LABEL, flex: "1 1 160px" }}>
             {t("forum.qa.days")}

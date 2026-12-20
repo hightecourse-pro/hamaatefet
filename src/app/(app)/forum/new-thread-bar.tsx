@@ -59,9 +59,11 @@ const QuestionIcon = () => (
 /**
  * The one action of a section, above its thread list. A member gets the
  * section's own button – open a thread, «מבקשת», a question to the team or a
- * request/proposal – with the section's wording; the team always gets «דיון חדש»,
- * and in a section of questions to the team also «שאלה ותשובה» (the weekly
- * question with the expert's answer). «הכל» only hints to enter a section. The
+ * request/proposal – with the section's wording; the team gets «דיון חדש» –
+ * except in a section of questions to the team, where its only button is
+ * «שאלה ותשובה» (the weekly question with the expert's answer; the owner,
+ * 20.12: a plain thread there looked like the team member's own opinion).
+ * «הכל» only hints to enter a section. The
  * panel shows the section's description and house rules, so she sees what the
  * section is for.
  */
@@ -92,11 +94,13 @@ export function NewThreadBar({ sections, current, rules, isAdmin, userId, qaPref
             {t("forum.qa.button")}
           </button>
         )}
-        <button type="button" onClick={() => toggle(panelFor)} aria-expanded={open === panelFor} style={{ ...BTN, ...(teamQa ? LOOK.quiet : look) }}>
-          {(action === "thread" || action === "help_ask") && <PlusIcon />}
-          {action === "question" && <QuestionIcon />}
-          {label}
-        </button>
+        {!teamQa && (
+          <button type="button" onClick={() => toggle(panelFor)} aria-expanded={open === panelFor} style={{ ...BTN, ...look }}>
+            {(action === "thread" || action === "help_ask") && <PlusIcon />}
+            {action === "question" && <QuestionIcon />}
+            {label}
+          </button>
+        )}
       </div>
       {open === "thread" && (
         <Composer
