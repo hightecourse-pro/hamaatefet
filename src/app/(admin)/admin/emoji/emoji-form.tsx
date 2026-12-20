@@ -79,7 +79,7 @@ export function EmojiForm({ week, defaultWeekStart, onDone }: { week?: EmojiRow;
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end" }}>
         <label style={{ ...LABEL, flex: "1 1 240px" }}>
-          תמונה (לא חובה; עד 2MB)
+          תמונה או GIF מונפש (לא חובה; עד 5MB)
           <input className="fld fld-sm" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style={{ padding: 8 }} />
         </label>
         {week?.image_path && (

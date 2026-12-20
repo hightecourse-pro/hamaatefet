@@ -492,7 +492,7 @@ export async function saveEmojiWeek(id: string | null, _prev: AdminState, fd: Fo
   if (file instanceof File && file.size > 0) {
     const ext = EMOJI_TYPES[file.type];
     if (!ext) return { error: "תמונה: JPG, PNG, WebP או GIF בלבד." };
-    if (file.size > 2 * 1024 * 1024) return { error: "התמונה גדולה מ-2MB." };
+    if (file.size > 5 * 1024 * 1024) return { error: "התמונה גדולה מ-5MB." };
     const path = `${crypto.randomUUID()}.${ext}`;
     const { error: upErr } = await admin.storage.from("emoji").upload(path, file, { contentType: file.type, cacheControl: "31536000" });
     if (upErr) return { error: `ההעלאה נכשלה: ${upErr.message}` };

@@ -148,7 +148,7 @@ export function Thread({ post, comments, imageUrl, userId, isAdmin, copy }: { po
             {isQa ? "?" : initial}
           </span>
           <span style={{ display: "flex", flexDirection: "column" }}>
-            <span style={{ fontWeight: 600, fontSize: 16 }}>{post.author_name}</span>
+            {!isQa && <span style={{ fontWeight: 600, fontSize: 16 }}>{post.author_name}</span>}
             <span style={{ fontSize: 13, color: "#7A5566" }}>{timeAgo(post.created_at)}</span>
           </span>
           <span style={{ marginRight: "auto", display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
@@ -167,7 +167,7 @@ export function Thread({ post, comments, imageUrl, userId, isAdmin, copy }: { po
         </h1>
         {isQa ? (
           <div data-testid="qa-question" style={{ background: "#FBF1EA", border: "1.5px dashed #E2C8BB", borderRadius: 16, padding: "12px 16px", display: "flex", flexDirection: "column", gap: 6 }}>
-            <span className="hand" style={{ fontSize: 17, color: "#A3304A" }}>
+            <span className="hand" style={{ fontSize: 21, color: "#A3304A", lineHeight: 1.1 }}>
               {t("forum.qa.question_label")}
             </span>
             <RichHtml html={post.body} style={{ fontSize: 17, lineHeight: 1.6, color: "#5A3348" }} />
@@ -185,7 +185,7 @@ export function Thread({ post, comments, imageUrl, userId, isAdmin, copy }: { po
               {answerInitial}
             </span>
             <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-              <span style={{ fontWeight: 700, fontSize: 17, color: "#9A4318" }}>{post.answer_by ? t("forum.qa.answer_label", { שם: post.answer_by }) : t("forum.qa.answer_label_anon")}</span>
+              <span className="hand" style={{ fontSize: 21, color: "#9A4318", lineHeight: 1.1 }}>{post.answer_by ? t("forum.qa.answer_label", { שם: post.answer_by }) : t("forum.qa.answer_label_anon")}</span>
               <RichHtml html={post.answer} style={{ fontSize: 17, lineHeight: 1.65, color: "#3A1530" }} />
             </div>
           </div>

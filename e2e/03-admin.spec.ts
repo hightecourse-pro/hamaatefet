@@ -107,8 +107,11 @@ test.describe("admin", () => {
     await expect(page).toHaveURL(/\/forum\/[0-9a-f-]+/);
     const qaUrl = page.url();
     await expect(page.getByRole("heading", { name: "QA שאלה", level: 1 })).toBeVisible();
+    await expect(page.getByTestId("qa-question")).toContainText("אתן שאלתן");
     await expect(page.getByTestId("qa-question")).toContainText("מתי המפגש הבא?");
-    await expect(page.getByTestId("qa-answer")).toContainText("רוחמה עונה");
+    await expect(page.getByTestId("qa-answer")).toContainText("ורוחמה עונה:");
+    // A Q&A never says who posted it – it is always the team (the owner, 20.12).
+    await expect(page.locator("article").first()).not.toContainText("מנהלת בדיקה");
     await expect(page.getByTestId("qa-answer")).toContainText("QA התשובה של המומחית");
     await expect(page.getByText(/אפשר להגיב עד/)).toBeVisible();
     await expect(page.getByTestId("thread-views")).toContainText("0 צפו");
@@ -309,7 +312,7 @@ test.describe("admin", () => {
     await expect(page.locator('[data-testid="ad-row"]', { hasText: "QA פרסומת" }).first()).toBeVisible();
   });
 
-  test("ad promo: with no active ad the members see «המקום הזה יכול להיות שלך», the toggle hides it", async ({ page }) => {
+  test("ad promo: with no active ad the members see «יש לך משהו לפרסם?», the toggle hides it", async ({ page }) => {
     const posted = () => page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
     const seededAd = () => page.locator('[data-testid="ad-row"]', { hasText: "QA פרסומת" }).first().getByRole("checkbox", { name: "מוצגת לחברות" });
     await page.goto("/admin/ads");
@@ -319,8 +322,8 @@ test.describe("admin", () => {
     const promo = page.getByTestId("ad-promo-side");
     await expect(promo).toBeVisible();
     await expect(promo.getByText("פינת הפרסום")).toBeVisible();
-    await expect(promo.getByText("המקום הזה יכול להיות שלך")).toBeVisible();
-    const href = await promo.getByRole("link", { name: "פני כאן להצעת מחיר" }).getAttribute("href");
+    await expect(promo.getByText("יש לך משהו לפרסם?")).toBeVisible();
+    const href = await promo.getByRole("link", { name: "דברי איתנו להצעת מחיר" }).getAttribute("href");
     expect(href).toMatch(/^mailto:chadofun@gmail\.com\?subject=/);
     await expect(page.getByTestId("ad-side")).toHaveCount(0);
     await expect(page.getByTestId("ad-promo-bottom")).toBeHidden();

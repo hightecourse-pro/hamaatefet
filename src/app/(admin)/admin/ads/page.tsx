@@ -30,7 +30,7 @@ export default async function AdminAdsPage() {
           <b>מה להעלות:</b> תמונה ברוחב 300 פיקסלים וגובה 250 עד 600 (מומלץ 300×600 – «חצי עמוד», או 300×250). JPG / PNG / WebP / GIF, עד 2MB. תמונה רחבה יותר מוקטנת ל-300.
         </p>
         <div data-testid="ads-promo-card" style={{ display: "flex", flexDirection: "column", gap: 6, background: "#FFF8F2", border: "2px solid #F0E2D8", borderRadius: 14, padding: "10px 14px" }}>
-          <Toggle checked={promoEnabled} label="כשאין פרסומת פעילה – להציג את ההזמנה לפרסם «המקום הזה יכול להיות שלך»" action={setAdsPromoEnabled} />
+          <Toggle checked={promoEnabled} label="כשאין פרסומת פעילה – להציג את ההזמנה לפרסם («יש לך משהו לפרסם?»); כבוי = בלי משבצת בשבועות בלי פרסום" action={setAdsPromoEnabled} />
           <span style={{ fontSize: 14, color: "#6A4558" }}>הנוסח, המייל שהכפתור פותח ונושא המייל – ב«תוכן האתר» › פרסומת.</span>
         </div>
         <AdForm />

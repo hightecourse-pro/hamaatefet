@@ -72,8 +72,12 @@ export function ThreadRow({ p, c, viewer }: { p: ThreadSummary; c: Content; view
         </span>
         <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "#7A5566", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           <span style={{ padding: "1px 9px", borderRadius: 999, background: p.section_tint, color: p.section_color, fontWeight: 600, fontSize: 12 }}>{p.section_name}</span>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{name}</span>
-          <span>·</span>
+          {p.kind !== "qa" && (
+            <>
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{name}</span>
+              <span>·</span>
+            </>
+          )}
           <span>{timeAgo(p.created_at)}</span>
         </span>
       </span>

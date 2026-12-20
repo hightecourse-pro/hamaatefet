@@ -45,8 +45,8 @@ export function AdPromo({ place, copy }: { place: "side" | "bottom"; copy: AdPro
   return (
     <Tag className={place === "side" ? "ad-side" : "ad-bottom"} data-testid={`ad-promo-${place}`} aria-label={copy.title}>
       <div className="ad-promo">
-        <span className="hand" style={{ fontSize: 24, lineHeight: 1.1, color: "#A3304A" }}>{copy.title}</span>
-        <strong style={{ fontSize: 24, lineHeight: 1.25, color: "#3A1530" }}>{copy.text}</strong>
+        {copy.title.trim() && <span className="ad-promo-eyebrow">{copy.title}</span>}
+        <strong style={{ fontSize: 17, lineHeight: 1.3, color: "#3A1530" }}>{copy.text}</strong>
         <a className="ad-promo-cta" href={href}>
           {copy.cta}
         </a>

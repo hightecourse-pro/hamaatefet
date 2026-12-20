@@ -11,7 +11,7 @@ const ARROW = { width: 36, height: 36, borderRadius: "50%", border: "1.5px solid
  * «אִימוּגִ'י» – the emoji of the week beside the forum (the owner, 16.12): the
  * symbol (animated when the team says so), the name the team gave it, a one-line
  * explanation, a short poem, a picture and a link to a real song. Arrows browse
- * the previous weeks; it always opens on this week's. `weeks` are newest first.
+ * the previous weeks (at the bottom of the card); it always opens on this week's. `weeks` are newest first.
  */
 export function EmojiPanel({ weeks, place, copy }: { weeks: EmojiWeek[]; place: "side" | "inline"; copy: Copy }) {
   const t = (k: string, vars?: Record<string, string | number>) => tx(copy, k, vars);
@@ -32,18 +32,6 @@ export function EmojiPanel({ weeks, place, copy }: { weeks: EmojiWeek[]; place: 
             {t("emoji.subtitle")}
           </span>
         </div>
-        <div style={{ display: "flex", gap: 6 }}>
-          <button type="button" onClick={() => hasPrev && setI(i + 1)} disabled={!hasPrev} aria-label={t("emoji.prev")} style={{ ...ARROW, opacity: hasPrev ? 1 : 0.35 }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M9 6l6 6-6 6" />
-            </svg>
-          </button>
-          <button type="button" onClick={() => hasNext && setI(i - 1)} disabled={!hasNext} aria-label={t("emoji.next")} style={{ ...ARROW, opacity: hasNext ? 1 : 0.35 }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M15 6l-6 6 6 6" />
-            </svg>
-          </button>
-        </div>
       </div>
       <div key={w.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 6 }}>
         <span className={w.animate ? "emoji-anim" : undefined} aria-hidden="true" style={{ fontSize: 72, lineHeight: 1.15, display: "inline-block" }}>
@@ -57,7 +45,7 @@ export function EmojiPanel({ weeks, place, copy }: { weeks: EmojiWeek[]; place: 
             „{w.description}“
           </span>
         )}
-        {w.poem && <p style={{ margin: "6px 0 0", fontSize: 16, lineHeight: 1.6, color: "#5A3348", whiteSpace: "pre-line" }}>{w.poem}</p>}
+        {w.poem && <p style={{ margin: "6px 0 0", fontSize: 14, lineHeight: 1.6, color: "#5A3348", whiteSpace: "pre-line" }}>{w.poem}</p>}
         {w.image_path && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={emojiImageUrl(w.image_path)} alt={w.song_title || w.name} style={{ display: "block", width: "100%", maxHeight: 260, objectFit: "cover", borderRadius: 16, border: "1.5px solid #F0E2D8", marginTop: 6 }} />
@@ -69,9 +57,22 @@ export function EmojiPanel({ weeks, place, copy }: { weeks: EmojiWeek[]; place: 
           </a>
         )}
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 12, color: "#9A7F8C", borderTop: "1px dashed #EBD4C8", paddingTop: 8 }}>
-        <span>{t("emoji.week", { תאריך: civilDateLabel(w.week_start) })}</span>
-        {weeks.length > 1 && <span>{t("emoji.counter", { מספר: i + 1, סהכ: weeks.length })}</span>}
+      {/* The arrows live at the bottom (the owner, 20.12): previous week on the right, next on the left, the date between them. */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, borderTop: "1px dashed #EBD4C8", paddingTop: 10 }}>
+        <button type="button" onClick={() => hasPrev && setI(i + 1)} disabled={!hasPrev} aria-label={t("emoji.prev")} style={{ ...ARROW, opacity: hasPrev ? 1 : 0.35 }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
+        <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, fontSize: 12, color: "#9A7F8C", lineHeight: 1.3, textAlign: "center" }}>
+          <span>{t("emoji.week", { תאריך: civilDateLabel(w.week_start) })}</span>
+          {weeks.length > 1 && <span>{t("emoji.counter", { מספר: i + 1, סהכ: weeks.length })}</span>}
+        </span>
+        <button type="button" onClick={() => hasNext && setI(i - 1)} disabled={!hasNext} aria-label={t("emoji.next")} style={{ ...ARROW, opacity: hasNext ? 1 : 0.35 }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
       </div>
     </aside>
   );
