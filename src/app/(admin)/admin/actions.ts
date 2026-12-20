@@ -18,7 +18,7 @@ export interface AdminState {
   ok?: string | null;
 }
 
-const ALL_ADMIN = ["/admin", "/admin/forum", "/admin/inbox", "/admin/millionaire", "/admin/birthday", "/admin/events", "/admin/ads"];
+const ALL_ADMIN = ["/admin", "/admin/forum", "/admin/inbox", "/admin/millionaire", "/admin/birthday", "/admin/events", "/admin/ads", "/admin/emoji"];
 function revalidateAdmin(extra: string[] = []) {
   for (const p of [...ALL_ADMIN, ...extra]) revalidatePath(p);
 }
@@ -107,16 +107,20 @@ export async function setSectionVisible(id: string, visible: boolean): Promise<A
 
 const MEMBER_ACTIONS = new Set(["thread", "help_ask", "question", "request", "none"]);
 
-/** The one member action of a section + its wording; post_mode (the RLS switch) follows from it. */
+/** The one member action of a section + its wording (button, form title, submit, fields) and the discussion window; post_mode (the RLS switch) follows from it. */
 function readSectionAction(fd: FormData) {
   const raw = String(fd.get("member_action") ?? "request");
   const member_action = MEMBER_ACTIONS.has(raw) ? raw : "request";
+  const days = Math.floor(Number(fd.get("discussion_days") ?? 0) || 0);
   return {
     member_action,
     post_mode: member_action === "thread" || member_action === "help_ask" ? "members" : "team",
     action_label: String(fd.get("action_label") ?? "").trim().slice(0, 60),
+    action_title: String(fd.get("action_title") ?? "").trim().slice(0, 80),
+    action_submit: String(fd.get("action_submit") ?? "").trim().slice(0, 60),
     action_field1: String(fd.get("action_field1") ?? "").trim().slice(0, 60),
     action_field2: String(fd.get("action_field2") ?? "").trim().slice(0, 60),
+    discussion_days: days > 0 ? Math.min(days, 365) : null,
   };
 }
 
@@ -376,6 +380,16 @@ export async function setDigestEnabled(enabled: boolean): Promise<AdminState> {
   return { error: null, ok: enabled ? "הסיכום היומי פעיל." : "הסיכום היומי כבוי." };
 }
 
+/** While no ad is active: show the invitation to advertise («המקום הזה יכול להיות שלך») or nothing. */
+export async function setAdsPromoEnabled(enabled: boolean): Promise<AdminState> {
+  await requireAdmin();
+  const admin = createAdminClient();
+  const { error } = await admin.from("settings").upsert({ key: "ads_promo", value: { enabled }, updated_at: new Date().toISOString() });
+  if (error) return { error: "לא הצלחנו לשמור." };
+  revalidateAdmin(["/home", "/forum"]);
+  return { error: null, ok: enabled ? "ההזמנה לפרסם מוצגת כשאין פרסומת." : "ההזמנה לפרסם כבויה – בלי פרסומת, אין משבצת." };
+}
+
 /** The last seven days as one digest, to the signed-in admin only; nothing is recorded. */
 export async function sendDigestSampleToMe(): Promise<AdminState> {
   const { profile, email } = await requireAdmin();
@@ -436,4 +450,89 @@ export async function deleteAd(id: string): Promise<AdminState> {
   revalidatePath("/", "layout");
   revalidateAdmin();
   return { error: null, ok: "נמחקה." };
+}
+
+// ───────────────────────── the members' list ─────────────────────────
+
+/** Who sees «המיליונים שלה» (the cheques) next to a name in /members: every member, or the team only. */
+export async function setMembersCheques(all: boolean): Promise<AdminState> {
+  await requireAdmin();
+  const admin = createAdminClient();
+  const { error } = await admin.from("settings").upsert({ key: "members_cheques", value: { visibility: all ? "all" : "admin" }, updated_at: new Date().toISOString() });
+  if (error) return { error: "לא הצלחנו לשמור." };
+  revalidatePath("/members");
+  revalidateAdmin();
+  return { error: null, ok: all ? "הצ׳קים מוצגים לכל החברות." : "הצ׳קים מוצגים לצוות בלבד." };
+}
+
+// ───────────────────────── «אִימוּגִ'י» of the week ─────────────────────────
+
+const EMOJI_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+
+/** One week's emoji – new (id null) or edited: symbol, name, explanation, poem, picture, song, animation, week, published. */
+export async function saveEmojiWeek(id: string | null, _prev: AdminState, fd: FormData): Promise<AdminState> {
+  await requireAdmin();
+  const symbol = String(fd.get("symbol") ?? "").trim().slice(0, 16);
+  const name = String(fd.get("name") ?? "").trim().slice(0, 60);
+  const description = String(fd.get("description") ?? "").trim().slice(0, 300);
+  const poem = String(fd.get("poem") ?? "").replace(/\r/g, "").trim().slice(0, 2000);
+  const song_title = String(fd.get("song_title") ?? "").trim().slice(0, 120);
+  const song_url = String(fd.get("song_url") ?? "").trim().slice(0, 500);
+  const week_start = String(fd.get("week_start") ?? "").trim();
+  const animate = fd.get("animate") === "on";
+  const published = fd.get("published") === "on";
+  const removeImage = fd.get("remove_image") === "on";
+  const file = fd.get("image");
+  if (!symbol) return { error: "הדביקי את האימוג׳י (הסמל)." };
+  if (!name) return { error: "תני לאימוג׳י שם." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(week_start)) return { error: "בחרי את תאריך תחילת השבוע." };
+  if (song_url && !/^https?:\/\/\S+$/i.test(song_url)) return { error: "קישור השיר צריך להתחיל ב-https://" };
+  const admin = createAdminClient();
+  let image_path: string | undefined;
+  if (file instanceof File && file.size > 0) {
+    const ext = EMOJI_TYPES[file.type];
+    if (!ext) return { error: "תמונה: JPG, PNG, WebP או GIF בלבד." };
+    if (file.size > 5 * 1024 * 1024) return { error: "התמונה גדולה מ-5MB." };
+    const path = `${crypto.randomUUID()}.${ext}`;
+    const { error: upErr } = await admin.storage.from("emoji").upload(path, file, { contentType: file.type, cacheControl: "31536000" });
+    if (upErr) return { error: `ההעלאה נכשלה: ${upErr.message}` };
+    image_path = path;
+  } else if (removeImage) image_path = "";
+  const patch = { symbol, name, description, poem, song_title, song_url, week_start, animate, published, ...(image_path !== undefined ? { image_path } : {}) };
+  let old: string | null = null;
+  if (id) {
+    const { data: before } = await admin.from("emoji_weeks").select("image_path").eq("id", id).maybeSingle();
+    old = before?.image_path ?? null;
+    const { error } = await admin.from("emoji_weeks").update(patch).eq("id", id);
+    if (error) return { error: "לא הצלחנו לשמור." };
+  } else {
+    const { error } = await admin.from("emoji_weeks").insert({ ...patch, image_path: image_path ?? "" });
+    if (error) return { error: "לא הצלחנו לשמור." };
+  }
+  if (old && image_path !== undefined && old !== image_path) await admin.storage.from("emoji").remove([old]);
+  revalidatePath("/forum");
+  revalidateAdmin();
+  return { error: null, ok: id ? "נשמר." : "האימוג׳י נוסף." };
+}
+
+export async function setEmojiPublished(id: string, published: boolean): Promise<AdminState> {
+  await requireAdmin();
+  const admin = createAdminClient();
+  const { error } = await admin.from("emoji_weeks").update({ published }).eq("id", id);
+  if (error) return { error: "לא הצלחנו לשמור." };
+  revalidatePath("/forum");
+  revalidateAdmin();
+  return { error: null, ok: published ? "מוצג." : "מוסתר." };
+}
+
+export async function deleteEmojiWeek(id: string): Promise<AdminState> {
+  await requireAdmin();
+  const admin = createAdminClient();
+  const { data: w } = await admin.from("emoji_weeks").select("image_path").eq("id", id).maybeSingle();
+  const { error } = await admin.from("emoji_weeks").delete().eq("id", id);
+  if (error) return { error: "לא הצלחנו למחוק." };
+  if (w?.image_path) await admin.storage.from("emoji").remove([w.image_path]);
+  revalidatePath("/forum");
+  revalidateAdmin();
+  return { error: null, ok: "נמחק." };
 }

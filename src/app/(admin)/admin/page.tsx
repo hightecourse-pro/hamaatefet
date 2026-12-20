@@ -3,7 +3,8 @@ import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { monthName, monthOptions, civilDateLabel } from "@/lib/hebrew";
 import { setMemberStatus } from "./actions";
-import { ActionButton, PencilIcon, PauseIcon, PlayIcon } from "./ui";
+import { ActionButton, PencilIcon, PauseIcon, PlayIcon, Toggle } from "./ui";
+import { setMembersCheques } from "./actions";
 
 export const metadata = { title: "משתתפות" };
 
@@ -31,8 +32,9 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
     const term = q.trim().replace(/[%_,()]/g, " ");
     query = query.or(`first_name.ilike.%${term}%,last_name.ilike.%${term}%,email.ilike.%${term}%,phone.ilike.%${term}%`);
   }
-  const { data: rows } = await query;
+  const [{ data: rows }, { data: chequeSetting }] = await Promise.all([query, admin.from("settings").select("value").eq("key", "members_cheques").maybeSingle()]);
   const members = rows ?? [];
+  const chequesForAll = (chequeSetting?.value as { visibility?: string } | null)?.visibility === "all";
   const exportHref = `/admin/export/members?${new URLSearchParams({ ...(status ? { status } : {}), ...(month ? { month } : {}), ...(q ? { q } : {}) }).toString()}`;
 
   return (
@@ -55,6 +57,13 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
           ההזמנה נשלחה למייל שלה. היא תבחר סיסמה ותיכנס.
         </p>
       )}
+
+      <div data-testid="members-list-card" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 16px", padding: "10px 14px", background: "#FBF1EA", borderRadius: 16, fontSize: 15, color: "#5A3348" }}>
+        <span>
+          <b>רשימת המשתתפות לחברות</b> (<Link href="/members" target="_blank" rel="noopener">/members</Link>): שם וחודש לידה בלבד, בלי מייל וטלפון.
+        </span>
+        <Toggle checked={chequesForAll} label="להציג לכל החברות גם את הצ׳קים שלהן («המיליונים שלה»); כבוי = רק הצוות רואה" action={setMembersCheques} />
+      </div>
 
       <form action="/admin" method="get" style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
         <label style={{ flex: "1 1 240px", display: "flex" }}>

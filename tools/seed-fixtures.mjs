@@ -71,10 +71,26 @@ await admin.from("events").delete().like("title", "QA %");
 await admin.from("team_messages").delete().in("user_id", qaIds);
 await admin.from("forum_sections").delete().like("name", "QA %");
 // Section modes the specs rely on: «עזרה הדדית» is open to everyone, the rest team-only, no ask buttons.
-await admin.from("forum_sections").update({ member_action: "help_ask", post_mode: "members", action_label: "", action_field1: "", action_field2: "", rules: "" }).eq("key", "help");
-await admin.from("forum_sections").update({ member_action: "request", post_mode: "team", action_label: "", action_field1: "", action_field2: "", rules: "" }).in("key", ["content", "bts", "talk"]);
+const SECTION_RESET = { action_label: "", action_title: "", action_submit: "", action_field1: "", action_field2: "", discussion_days: null, rules: "" };
+await admin.from("forum_sections").update({ member_action: "help_ask", post_mode: "members", ...SECTION_RESET }).eq("key", "help");
+await admin.from("forum_sections").update({ member_action: "request", post_mode: "team", ...SECTION_RESET }).in("key", ["content", "bts", "talk"]);
 await admin.from("settings").upsert({ key: "launch_nudge", value: { enabled: true } });
 await admin.from("settings").upsert({ key: "digest", value: { enabled: true } });
+// The members' list: the cheques («המיליונים שלה») for the team only, until the owner opens them (the specs flip it and flip it back).
+await admin.from("settings").upsert({ key: "members_cheques", value: { visibility: "admin" } });
+await admin.from("settings").upsert({ key: "ads_promo", value: { enabled: true } });
+
+// «אִימוּגִ'י» of the week: this week's (yesterday, so a week the admin spec adds "today" comes first) and last week's, for the arrows.
+await admin.from("emoji_weeks").delete().like("name", "QA %");
+{
+  // «QA פרח השבוע» starts TODAY: the team keeps a real emoji for the current week on staging, and the panel sorts week_start desc, created_at desc – a seeded row of today, inserted at run start, is the newest and shows first.
+  const israel = (daysAgo) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(Date.now() - daysAgo * 24 * 3600 * 1000));
+  const { error: emojiErr } = await admin.from("emoji_weeks").insert([
+    { week_start: israel(0), symbol: "🌸", name: "QA פרח השבוע", description: "QA פריחה קטנה של תחילת שבוע", poem: "QA שורה ראשונה של השיר\nQA שורה שנייה", song_title: "QA שיר של פרח", song_url: "https://example.com/qa-song", animate: true, published: true },
+    { week_start: israel(8), symbol: "☀️", name: "QA שמש של שבוע שעבר", description: "QA חום של שבוע שעבר", poem: "", song_title: "", song_url: "", animate: false, published: true },
+  ]);
+  if (emojiErr) throw new Error("qa emoji insert: " + emojiErr.message);
+}
 
 // The advertisement slot: one QA ad (a generated 300×250 PNG) so the suite can see the slot and count a click.
 await admin.from("ads").delete().like("name", "QA %");
@@ -142,7 +158,11 @@ if (!agendaCount) {
 }
 // A millionaire evening to RSVP to.
 const { data: evening } = await admin.from("events").select("id").eq("type", "millionaire").eq("title", "ערב סיפורים עם רות").maybeSingle();
+const eveningDate = new Date(Date.now() + 20 * 24 * 3600 * 1000).toISOString().slice(0, 10);
 if (!evening) {
-  await admin.from("events").insert({ type: "millionaire", title: "ערב סיפורים עם רות", description: "סיפור אחד, שלא סיפרתי לאף אחת.", event_date: new Date(Date.now() + 20 * 24 * 3600 * 1000).toISOString().slice(0, 10), start_time: "20:30", end_time: "22:00", location: "אצל רות, בית וגן", kind: "story", host_name: "רות", capacity: 12, published: true });
+  await admin.from("events").insert({ type: "millionaire", title: "ערב סיפורים עם רות", description: "סיפור אחד, שלא סיפרתי לאף אחת.", event_date: eveningDate, start_time: "20:30", end_time: "22:00", location: "אצל רות, בית וגן", kind: "story", host_name: "רות", capacity: 12, published: true });
+} else {
+  // Its date drifts into the past between runs; the millionaire page lists future evenings only.
+  await admin.from("events").update({ event_date: eveningDate, published: true }).eq("id", evening.id);
 }
 console.log(`fixtures ready on ${env}: this month=${thisMonth}, party ${dateStr}`);

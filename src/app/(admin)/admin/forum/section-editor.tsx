@@ -11,8 +11,11 @@ export interface SectionRow {
   description: string;
   member_action: string;
   action_label: string;
+  action_title: string;
+  action_submit: string;
   action_field1: string;
   action_field2: string;
+  discussion_days: number | null;
   rules: string;
   is_new: boolean;
   visible: boolean;
@@ -25,7 +28,7 @@ export interface SectionRow {
 export const MEMBER_ACTIONS = [
   { value: "thread", title: "פותחות דיון חדש", short: "כולן פותחות דיונים", hint: "כותרת + גוף. הטופס נעול למדור ומראה את הפירוט וכללי הבית שלו. ברירת מחדל לכפתור: «דיון חדש»." },
   { value: "help_ask", title: "מבקשות עזרה", short: "«מבקשת» בלבד", hint: "דיון «מבקשת» בלבד, בלי «מציעה». ברירת מחדל: «מבקשת»." },
-  { value: "question", title: "שואלות את הצוות", short: "שאלה לצוות", hint: "השאלה מגיעה לתיבת הפניות ולמייל, עם המייל של השואלת למענה. למשל «שאלה לרוחמה»." },
+  { value: "question", title: "שואלות את הצוות", short: "שאלה לצוות", hint: "השאלה מגיעה לתיבת הפניות ולמייל (לא לפורום), עם המייל של השואלת למענה. למשל «רוצה לשלוח שאלה». במדור כזה הצוות מקבל גם כפתור «שאלה ותשובה» – לפרסום השאלה השבועית עם התשובה, והחברות מגיבות עליה עד שהדיון נסגר." },
   { value: "request", title: "שולחות הצעה או בקשה לצוות", short: "הצעה לצוות", hint: "למשל «הצעה למדור חדש» עם «שם המדור» ו«מה יהיה בו». ברירת מחדל: «בקשה לנושא»." },
   { value: "none", title: "שום דבר", short: "רק הצוות כותב", hint: "רק הצוות כותב, החברות מגיבות." },
 ] as const;
@@ -97,6 +100,14 @@ export function SectionEditor({ s, postCount }: { s: SectionRow; postCount: numb
               נוסח הכפתור (ריק = ברירת המחדל של הסוג)
               <input className="fld fld-sm" name="action_label" defaultValue={s.action_label} maxLength={60} placeholder="למשל: שאלה לרוחמה / הצעה למדור חדש" />
             </label>
+            <label style={{ ...LABEL, flex: "1 1 220px" }}>
+              כותרת הטופס (ריק = ברירת המחדל)
+              <input className="fld fld-sm" name="action_title" defaultValue={s.action_title} maxLength={80} placeholder="למשל: יש לי שאלה והמומחית עונה" />
+            </label>
+            <label style={{ ...LABEL, flex: "1 1 160px" }}>
+              כפתור השליחה בטופס (ריק = ברירת המחדל)
+              <input className="fld fld-sm" name="action_submit" defaultValue={s.action_submit} maxLength={60} placeholder="למשל: שולחת לרוחמה" />
+            </label>
             <label style={{ ...LABEL, flex: "1 1 160px" }}>
               שדה ראשון – תווית (לשאלה / הצעה)
               <input className="fld fld-sm" name="action_field1" defaultValue={s.action_field1} maxLength={60} placeholder="למשל: שם המדור" />
@@ -122,6 +133,10 @@ export function SectionEditor({ s, postCount }: { s: SectionRow; postCount: numb
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15 }}>
               סדר
               <input className="fld fld-sm" name="sort_order" type="number" defaultValue={s.sort_order} style={{ width: 70 }} />
+            </label>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15 }} title="דיון שנפתח במדור מקבל תגובות רק במשך מספר הימים הזה (למשל 7 לשאלה השבועית); אחר כך רק הצוות מגיב. ריק = בלי הגבלה.">
+              הדיון פתוח לתגובות (ימים)
+              <input className="fld fld-sm" name="discussion_days" type="number" min={1} max={365} defaultValue={s.discussion_days ?? ""} placeholder="ללא" style={{ width: 90 }} />
             </label>
           </div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>

@@ -25,3 +25,15 @@ export function richToText(html: string): string {
 export function isRichEmpty(html: string): boolean {
   return richToText(html).length === 0 && !/<img|<ul|<ol/.test(html ?? "");
 }
+
+/** Plain text (a team-inbox message, a textarea) as paragraphs of HTML – blank lines split paragraphs, single breaks stay. */
+export function textToRich(text: string): string {
+  const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const paras = (text ?? "")
+    .replace(/\r/g, "")
+    .trim()
+    .split(/\n{2,}/)
+    .map((p) => esc(p).replace(/\n/g, "<br>"))
+    .filter(Boolean);
+  return paras.length ? `<p>${paras.join("</p><p>")}</p>` : "";
+}

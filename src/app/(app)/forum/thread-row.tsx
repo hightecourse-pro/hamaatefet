@@ -15,21 +15,45 @@ export interface ThreadSummary {
   section_name: string;
   section_color: string;
   section_tint: string;
+  author_id: string;
   author_first_name: string;
   author_last_name: string;
   like_count: number;
   comment_count: number;
+  /** Members who entered the thread (once each, the author not counted) – meaningful for the author and the team only. */
+  view_count: number;
+  kind: "thread" | "qa";
+  closes_at: string | null;
 }
 
-export function ThreadRow({ p, c }: { p: ThreadSummary; c: Content }) {
+/** Who is looking at the list – decides whether the view count is hers to see. */
+export interface Viewer {
+  userId: string;
+  isAdmin: boolean;
+}
+
+export const isClosed = (closesAt: string | null | undefined, now = Date.now()) => !!closesAt && new Date(closesAt).getTime() <= now;
+
+export function EyeIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+export function ThreadRow({ p, c, viewer }: { p: ThreadSummary; c: Content; viewer: Viewer }) {
   const name = `${p.author_first_name} ${p.author_last_name}`.trim() || c.get("general.member_fallback");
   const initial = (p.author_first_name || p.author_last_name || "מ").charAt(0);
   const prefix = p.section_key === "help" && p.help_kind ? `${c.get(p.help_kind === "asking" ? "forum.prefix.asking" : "forum.prefix.offering")} ` : "";
   const hasReplies = p.comment_count > 0 && p.last_activity_at !== p.created_at;
+  const showViews = viewer.isAdmin || p.author_id === viewer.userId;
+  const closed = isClosed(p.closes_at);
   return (
     <Link href={`/forum/${p.id}`} className="trow" style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderTop: "1px solid #F3E6DD", textDecoration: "none", color: "#3A1530", opacity: p.status === "hidden" ? 0.6 : 1 }}>
-      <span aria-hidden="true" style={{ flex: "none", width: 38, height: 38, borderRadius: "50%", background: p.section_tint, color: p.section_color, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 16 }}>
-        {initial}
+      <span aria-hidden="true" style={{ flex: "none", width: 38, height: 38, borderRadius: "50%", background: p.kind === "qa" ? "#FCE3CC" : p.section_tint, color: p.kind === "qa" ? "#9A4318" : p.section_color, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 16 }}>
+        {p.kind === "qa" ? "?" : initial}
       </span>
       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
         <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
@@ -42,16 +66,28 @@ export function ThreadRow({ p, c }: { p: ThreadSummary; c: Content }) {
             {prefix}
             {p.title}
           </span>
+          {p.kind === "qa" && <span style={{ flex: "none", padding: "1px 9px", borderRadius: 999, background: "#FCE3CC", color: "#9A4318", fontSize: 12, fontWeight: 700 }}>{c.get("forum.qa.pill")}</span>}
+          {closed && <span style={{ flex: "none", padding: "1px 9px", borderRadius: 999, background: "#EEE6EA", color: "#5A3348", fontSize: 12, fontWeight: 600 }}>{c.get("forum.closed")}</span>}
           {p.status === "hidden" && <span className="pill pill-paused">{c.get("forum.hidden")}</span>}
         </span>
         <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "#7A5566", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           <span style={{ padding: "1px 9px", borderRadius: 999, background: p.section_tint, color: p.section_color, fontWeight: 600, fontSize: 12 }}>{p.section_name}</span>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{name}</span>
-          <span>·</span>
+          {p.kind !== "qa" && (
+            <>
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{name}</span>
+              <span>·</span>
+            </>
+          )}
           <span>{timeAgo(p.created_at)}</span>
         </span>
       </span>
       <span style={{ flex: "none", display: "flex", alignItems: "center", gap: 10 }}>
+        {showViews && (
+          <span data-testid="thread-views" title={c.get("forum.views.hint")} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "#7A5566" }}>
+            <EyeIcon />
+            {c.get("forum.views", { מספר: p.view_count })}
+          </span>
+        )}
         {p.like_count > 0 && (
           <span className="trow-last" style={{ alignItems: "center", gap: 4, fontSize: 13, color: "#7A5566" }}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -4,13 +4,14 @@ import type { Profile } from "@/lib/auth";
 import { initialOf } from "@/lib/auth";
 import { Sponsors, type SponsorLabels } from "@/components/sponsors";
 
-export type NavKey = "forum" | "millionaire" | "birthday" | "profile" | "home";
+export type NavKey = "forum" | "millionaire" | "birthday" | "members" | "profile" | "home";
 
 export interface HeaderLabels extends SponsorLabels {
   brand: string;
   forum: string;
   millionaire: string;
   birthday: string;
+  members: string;
   admin: string;
   profile: string;
 }
@@ -19,6 +20,7 @@ const NAV: { key: NavKey; href: string; label: keyof HeaderLabels; activeColor: 
   { key: "forum", href: "/forum", label: "forum", activeColor: "#A3304A" },
   { key: "millionaire", href: "/millionaire", label: "millionaire", activeColor: "#B5532F" },
   { key: "birthday", href: "/birthday", label: "birthday", activeColor: "#A3304A" },
+  { key: "members", href: "/members", label: "members", activeColor: "#4A1942" },
 ];
 
 export function SiteHeader({ profile, current, labels }: { profile: Profile; current?: NavKey; labels: HeaderLabels }) {

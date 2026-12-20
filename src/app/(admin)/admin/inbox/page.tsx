@@ -11,6 +11,7 @@ const KIND: Record<string, { label: string; cls: React.CSSProperties }> = {
   bug: { label: "דיווח על תקלה", cls: { background: "#FBE1E4", color: "#A3304A" } },
   question: { label: "שאלה לצוות", cls: { background: "#F1E2EE", color: "#4A1942" } },
   topic: { label: "בקשה לנושא", cls: { background: "#FCE7D6", color: "#9A4318" } },
+  ad: { label: "פנייה לפרסום", cls: { background: "#FFF0D6", color: "#8A5A10" } },
 };
 const FILTERS = [
   { key: "new", label: "פתוחות" },
@@ -31,11 +32,11 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
   const admin = createAdminClient();
   let query = admin
     .from("team_messages")
-    .select("id, kind, subject, body, page, status, created_at, handled_at, profiles!team_messages_user_id_fkey(id, first_name, last_name, email, phone), forum_sections(name)")
+    .select("id, kind, subject, body, page, status, created_at, handled_at, profiles!team_messages_user_id_fkey(id, first_name, last_name, email, phone), forum_sections(key, name, visible)")
     .order("created_at", { ascending: false })
     .limit(200);
   if (status !== "all") query = query.eq("status", status);
-  if (kind) query = query.eq("kind", kind as "bug" | "question" | "topic");
+  if (kind) query = query.eq("kind", kind as "bug" | "question" | "topic" | "ad");
   const [{ data: rows }, { data: nudge }, counts] = await Promise.all([
     query,
     admin.from("settings").select("value").eq("key", "launch_nudge").maybeSingle(),
@@ -59,7 +60,7 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
           </span>
         </div>
         <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "#5A3348" }}>
-          כל מה שמגיע מהכפתור הצף «יש לך משהו לספר לנו?», מכפתורי «שאלה ל…» במדורים ומ«בקשה לנושא». כל פנייה נשלחת גם למייל של הצוות, עם כתובת השולחת כ-reply-to – אפשר לענות ישירות מהמייל ואז לסמן כאן «טופל».
+          כל מה שמגיע מהכפתור הצף «יש לך משהו לספר לנו?», מכפתורי «רוצה לשלוח שאלה» במדורים, מ«בקשה לנושא» ומההזמנה לפרסם שבמשבצת הפרסומת. כל פנייה נשלחת גם במייל: דיווח על תקלה ושאלה – לכתובות שב«תוכן האתר» › פניות לצוות (ברירת מחדל: המייל של חד או פאן), פנייה לפרסום – לכתובת שב«תוכן האתר» › פרסומת, בקשה לנושא – למנהלות; תמיד עם כתובת השולחת כ-reply-to, אז אפשר לענות ישירות מהמייל ואז לסמן כאן «טופל». שאלה ממדור של שאלות לא מתפרסמת לבד: כשהתשובה אצלכן, «פרסום כשאלה ותשובה» ליד הפנייה פותח את הטופס במדור עם השאלה – מוסיפות את התשובה ומפרסמות.
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
           {FILTERS.map((f) => (
@@ -138,6 +139,11 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
                   <a href={`mailto:${p.email}?subject=${mailSubject}`} className="btn-sm" style={{ textDecoration: "none" }}>
                     מענה במייל
                   </a>
+                )}
+                {m.kind === "question" && m.forum_sections?.key && m.forum_sections.visible && (
+                  <Link href={`/forum?section=${m.forum_sections.key}&qa=${m.id}`} target="_blank" rel="noopener" className="btn-sm" style={{ textDecoration: "none", background: "#FFF4E8", borderColor: "#F5D7BD" }} title="פותח את טופס «שאלה ותשובה» במדור עם השאלה הזו – מוסיפים את התשובה ומפרסמים; הפנייה תסומן כטופלה">
+                    פרסום כשאלה ותשובה
+                  </Link>
                 )}
                 <ActionButton className="btn-sm-rust" confirm="למחוק את הפנייה?" action={deleteMessage.bind(null, m.id)}>
                   מחיקה

@@ -3,6 +3,7 @@ import { requireActive } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { MemberFrame } from "@/components/member-frame";
 import { getContent } from "@/lib/content";
+import { richToText } from "@/lib/rich-text";
 import { Thread, type ThreadPost, type ThreadComment } from "./thread";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -12,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: data?.title ?? "הפורום" };
 }
 
-/** One conversation: the opening post, then the replies as a chat, the reply box at the bottom. */
+/** One conversation: the opening post (or the question with its answer), then the replies as a chat, the reply box at the bottom. */
 export default async function ThreadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { userId, profile } = await requireActive();
@@ -36,8 +37,11 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
     );
   }
 
+  // She entered the thread: counted once (the author and the team see the number; the count read above is before this visit).
+  await supabase.rpc("record_post_view", { pid: id });
+
   const [{ data: commentsRaw }, signed] = await Promise.all([
-    supabase.from("comments").select("id, author_id, body, created_at").eq("post_id", id).order("created_at").limit(200),
+    supabase.from("comments").select("id, author_id, body, created_at, reply_to").eq("post_id", id).order("created_at").limit(200),
     (async () => {
       if (!post.image_path) return null;
       const { data } = await supabase.storage.from("forum-images").createSignedUrl(post.image_path, 3600);
@@ -49,9 +53,22 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
   const { data: authors } = authorIds.length ? await supabase.from("member_directory").select("id, first_name, last_name, role").in("id", authorIds) : { data: [] };
   const byId = new Map((authors ?? []).map((a) => [a.id, a]));
   const fallback = c.get("general.member_fallback");
+  const nameOf = (authorId: string) => {
+    const a = byId.get(authorId);
+    return `${a?.first_name ?? ""} ${a?.last_name ?? ""}`.trim() || fallback;
+  };
+  const byComment = new Map(comments.map((x) => [x.id, x]));
   const threadComments: ThreadComment[] = comments.map((x) => {
-    const a = byId.get(x.author_id);
-    return { id: x.id, author_id: x.author_id, author_name: `${a?.first_name ?? ""} ${a?.last_name ?? ""}`.trim() || fallback, author_is_team: a?.role === "admin", body: x.body, created_at: x.created_at };
+    const parent = x.reply_to ? byComment.get(x.reply_to) : undefined;
+    return {
+      id: x.id,
+      author_id: x.author_id,
+      author_name: nameOf(x.author_id),
+      author_is_team: byId.get(x.author_id)?.role === "admin",
+      body: x.body,
+      created_at: x.created_at,
+      reply_to: parent ? { id: parent.id, author_name: nameOf(parent.author_id), snippet: richToText(parent.body).slice(0, 140) } : null,
+    };
   });
 
   const threadPost: ThreadPost = {
@@ -70,6 +87,11 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
     author_name: `${post.author_first_name ?? ""} ${post.author_last_name ?? ""}`.trim() || fallback,
     like_count: post.like_count ?? 0,
     liked_by_me: !!post.liked_by_me,
+    view_count: post.view_count ?? 0,
+    kind: post.kind === "qa" ? "qa" : "thread",
+    answer: post.answer ?? "",
+    answer_by: post.answer_by ?? "",
+    closes_at: post.closes_at ?? null,
   };
 
   return (

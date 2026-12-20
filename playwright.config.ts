@@ -8,8 +8,9 @@ export default defineConfig({
   testDir: "./e2e",
   globalSetup: "./e2e/global-setup.mjs",
   globalTeardown: "./e2e/global-teardown.mjs",
-  timeout: 45_000,
-  expect: { timeout: 10_000 },
+  // Staging is a free (nano) Supabase instance the team also uses by hand: long admin flows need the headroom.
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

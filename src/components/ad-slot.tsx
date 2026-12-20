@@ -3,7 +3,8 @@ import { adImageUrl, type Ad } from "@/lib/ads";
 /**
  * The team's advertisement: a 300px rectangle beside the content on wide
  * screens ("side"), a banner under it on phones ("bottom"); CSS shows one of
- * the two. Rendered only when an active ad exists.
+ * the two. Rendered only when an active ad exists; otherwise AdPromo
+ * (components/ad-promo.tsx) takes the same place.
  */
 export function AdSlot({ ad, label, place }: { ad: Ad; label: string; place: "side" | "bottom" }) {
   const img = (
