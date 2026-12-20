@@ -540,7 +540,7 @@ textarea.line {
 /* The invitation to advertise, in the ad slot while no ad is active: a small, quiet card; only the button breathes (the owner, 20.12). */
 .ad-promo { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 14px 16px; border: 1.5px solid #F0E2D8; border-radius: 18px; background: #FFF8F2; }
 .ad-promo-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: #9A7F8C; }
-.ad-promo-cta { display: inline-block; background: #4A1942; color: #FFFFFF; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 700; text-decoration: none; box-shadow: 0 0 0 0 rgba(163, 48, 74, 0.35); animation: ad-promo-pulse 3s ease-out infinite; }
+.ad-promo-cta { display: inline-block; background: #4A1942; color: #FFFFFF; border: none; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; text-decoration: none; box-shadow: 0 0 0 0 rgba(163, 48, 74, 0.35); animation: ad-promo-pulse 3s ease-out infinite; }
 .ad-promo-cta:hover { background: #A3304A; }
 @keyframes ad-promo-pulse { 0% { box-shadow: 0 0 0 0 rgba(163, 48, 74, 0.35); } 70% { box-shadow: 0 0 0 8px rgba(163, 48, 74, 0); } 100% { box-shadow: 0 0 0 0 rgba(163, 48, 74, 0); } }
 @media (prefers-reduced-motion: reduce) { .ad-promo-cta { animation: none; } }

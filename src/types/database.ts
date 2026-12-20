@@ -979,7 +979,7 @@ export type Database = {
       help_kind: "asking" | "offering"
       member_role: "member" | "admin"
       member_status: "pending" | "active" | "paused"
-      message_kind: "bug" | "question" | "topic"
+      message_kind: "bug" | "question" | "topic" | "ad"
       post_status: "pending" | "published" | "hidden"
       proposal_kind: "talent" | "insight" | "story" | "other"
       proposal_status: "new" | "scheduled" | "declined"
@@ -1114,7 +1114,7 @@ export const Constants = {
       help_kind: ["asking", "offering"],
       member_role: ["member", "admin"],
       member_status: ["pending", "active", "paused"],
-      message_kind: ["bug", "question", "topic"],
+      message_kind: ["bug", "question", "topic", "ad"],
       post_status: ["pending", "published", "hidden"],
       proposal_kind: ["talent", "insight", "story", "other"],
       proposal_status: ["new", "scheduled", "declined"],

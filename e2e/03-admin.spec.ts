@@ -323,10 +323,19 @@ test.describe("admin", () => {
     await expect(promo).toBeVisible();
     await expect(promo.getByText("פינת הפרסום")).toBeVisible();
     await expect(promo.getByText("יש לך משהו לפרסם?")).toBeVisible();
-    const href = await promo.getByRole("link", { name: "דברי איתנו להצעת מחיר" }).getAttribute("href");
-    expect(href).toMatch(/^mailto:chadofun@gmail\.com\?subject=/);
+    await expect(promo.getByRole("link", { name: /chadofun@gmail\.com/ })).toHaveAttribute("href", /^mailto:chadofun@gmail\.com/);
     await expect(page.getByTestId("ad-side")).toHaveCount(0);
     await expect(page.getByTestId("ad-promo-bottom")).toBeHidden();
+    // The button opens a short form (a mailto did nothing on machines without a mail program – the owner, 20.12).
+    await promo.getByRole("button", { name: "דברי איתנו להצעת מחיר" }).click();
+    await promo.locator('textarea[name="body"]').fill("QA רוצה לפרסם סדנה");
+    await promo.locator('input[name="contact"]').fill("050-1234567");
+    await promo.getByRole("button", { name: "שולחת", exact: true }).click();
+    await expect(promo.getByRole("status")).toContainText("קיבלנו");
+    await page.goto("/admin/inbox?status=new&kind=ad");
+    const inquiry = page.locator("article", { hasText: "QA רוצה לפרסם סדנה" }).first();
+    await expect(inquiry).toContainText("פנייה לפרסום");
+    await expect(inquiry).toContainText("ליצירת קשר: 050-1234567");
 
     await page.goto("/admin/ads");
     await Promise.all([posted(), page.getByTestId("ads-promo-card").getByRole("checkbox").uncheck()]);

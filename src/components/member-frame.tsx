@@ -2,7 +2,8 @@ import type { Profile } from "@/lib/auth";
 import { SiteHeader, SiteFooter, type NavKey } from "@/components/site-header";
 import { SessionKeeper } from "@/components/session-keeper";
 import { TeamMessageWidget } from "@/components/team-message-widget";
-import { AdSlot, AdPromo } from "@/components/ad-slot";
+import { AdSlot } from "@/components/ad-slot";
+import { AdPromo } from "@/components/ad-promo";
 import { getContent } from "@/lib/content";
 import { pickActiveAd } from "@/lib/ads";
 import { createClient } from "@/lib/supabase/server";
@@ -32,7 +33,7 @@ export async function MemberFrame({ profile, current, children }: { profile: Pro
     pickActiveAd(supabase),
   ]);
   const adLabel = c.get("ads.label");
-  const promoCopy = { title: c.get("ads.promo.title"), text: c.get("ads.promo.text"), cta: c.get("ads.promo.cta"), mail: c.get("ads.promo.mail"), subject: c.get("ads.promo.subject") };
+  const promoCopy = c.copy("ads.promo.");
   return (
     <div dir="rtl" style={{ minHeight: "100vh", background: "#FFF8F2", color: "#3A1530", display: "flex", flexDirection: "column" }}>
       <SiteHeader
