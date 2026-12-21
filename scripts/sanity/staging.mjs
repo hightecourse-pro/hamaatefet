@@ -33,7 +33,7 @@ try {
     const r = await fetch(`${BASE}/api/cron/daily-digest`);
     ok("cron daily-digest refuses without secret", r.status === 401, `status=${r.status}`);
   }
-  for (const path of ["/home", "/forum", "/members", "/admin", "/admin/ads", "/admin/emoji"]) {
+  for (const path of ["/home", "/forum", "/members", "/admin", "/admin/activity", "/admin/ads", "/admin/emoji"]) {
     const r = await fetch(`${BASE}${path}`, { redirect: "manual" });
     ok(`gated ${path} redirects`, r.status >= 300 && r.status < 400 && (r.headers.get("location") ?? "").includes("/login"), `status=${r.status}`);
   }
@@ -63,6 +63,7 @@ try {
   await login(a, ADMIN);
   const adminChecks = [
     ["/admin", ["משתתפות", "ממתינות לאישור", "ייצוא לאקסל", "רשימת המשתתפות לחברות"]],
+    ["/admin/activity", ["פעילות", "לאן נכנסו", "מה בשימוש", "הפעילות ביותר", "לא נכנסו בטווח הזה"]],
     ["/admin/forum", ["מדורים", "הדיונים", "עריכה", "הסיכום היומי במייל", "שליחת דוגמה אליי", "צפו"]],
     ["/admin/ads", ["פרסומות", "העלאת פרסומת", "300 פיקסלים", "יש לך משהו לפרסם?"]],
     ["/admin/emoji", ["אִימוּגִ'י", "אימוג׳י חדש", "QA פרח השבוע", "השבוע"]],

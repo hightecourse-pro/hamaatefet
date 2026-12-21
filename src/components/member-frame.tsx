@@ -7,6 +7,7 @@ import { AdPromo } from "@/components/ad-promo";
 import { getContent } from "@/lib/content";
 import { pickActiveAd } from "@/lib/ads";
 import { createClient } from "@/lib/supabase/server";
+import { after } from "next/server";
 
 /**
  * The member area's page frame: header, content (with the advertisement slot
@@ -14,8 +15,15 @@ import { createClient } from "@/lib/supabase/server";
  * invitation to advertise while there is none), footer, the floating
  * team-message button.
  */
-export async function MemberFrame({ profile, current, children }: { profile: Profile; current?: NavKey; children: React.ReactNode }) {
+export async function MemberFrame({ profile, current, area, children }: { profile: Profile; current?: NavKey; area?: string; children: React.ReactNode }) {
   const supabase = await createClient();
+  // The visit is counted once the page is out (the team's ניהול › פעילות; the owner, 21.12).
+  const visitArea = area ?? current ?? "other";
+  after(async () => {
+    try {
+      await supabase.rpc("record_visit", { a: visitArea });
+    } catch {}
+  });
   const [c, flags, ad] = await Promise.all([
     getContent(),
     (async () => {

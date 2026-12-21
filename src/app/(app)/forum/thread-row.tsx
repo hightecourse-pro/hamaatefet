@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { timeAgo } from "@/lib/hebrew";
 import type { Content } from "@/lib/content";
+import { TeamMark } from "@/components/team-mark";
 
 /** One thread in the list – who opened what, in which section, how alive it is. */
 export interface ThreadSummary {
@@ -53,7 +54,7 @@ export function ThreadRow({ p, c, viewer }: { p: ThreadSummary; c: Content; view
   return (
     <Link href={`/forum/${p.id}`} className="trow" style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", borderTop: "1px solid #F3E6DD", textDecoration: "none", color: "#3A1530", opacity: p.status === "hidden" ? 0.6 : 1 }}>
       <span aria-hidden="true" style={{ flex: "none", width: 38, height: 38, borderRadius: "50%", background: p.kind === "qa" ? "#FCE3CC" : p.section_tint, color: p.kind === "qa" ? "#9A4318" : p.section_color, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 16 }}>
-        {p.kind === "qa" ? "?" : initial}
+        {p.kind === "qa" ? <TeamMark size={22} /> : initial}
       </span>
       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
         <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>

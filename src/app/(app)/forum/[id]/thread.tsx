@@ -9,6 +9,7 @@ import { RichHtml } from "@/components/rich-html";
 import { RichEditor } from "@/components/rich-editor";
 import { EyeIcon, isClosed } from "../thread-row";
 import { tx, type Copy } from "@/lib/copy";
+import { TeamMark } from "@/components/team-mark";
 
 export interface ThreadPost {
   id: string;
@@ -145,7 +146,7 @@ export function Thread({ post, comments, imageUrl, userId, isAdmin, copy }: { po
         )}
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <span aria-hidden="true" style={{ width: 42, height: 42, borderRadius: "50%", background: isQa ? "#FCE3CC" : post.section_tint, color: isQa ? "#9A4318" : post.section_color, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>
-            {isQa ? "?" : initial}
+            {isQa ? <TeamMark size={24} /> : initial}
           </span>
           <span style={{ display: "flex", flexDirection: "column" }}>
             {!isQa && <span style={{ fontWeight: 600, fontSize: 16 }}>{post.author_name}</span>}

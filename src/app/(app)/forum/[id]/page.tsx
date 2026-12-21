@@ -24,7 +24,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
   const { data: post } = await supabase.from("post_feed").select("*").eq("id", id).maybeSingle();
   if (!post) {
     return (
-      <MemberFrame profile={profile} current="forum">
+      <MemberFrame profile={profile} current="forum" area="thread">
         <main style={{ maxWidth: 760, margin: "0 auto", padding: "48px 24px" }}>
           <div className="surface" style={{ textAlign: "center", fontSize: 18, color: "#5A3348", display: "flex", flexDirection: "column", gap: 12, alignItems: "center" }}>
             {c.get("forum.thread.not_found")}
@@ -95,7 +95,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
   };
 
   return (
-    <MemberFrame profile={profile} current="forum">
+    <MemberFrame profile={profile} current="forum" area="thread">
       <main style={{ maxWidth: 860, margin: "0 auto", padding: "22px 24px 56px", display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", fontSize: 15 }}>
           <Link href="/forum" style={{ fontWeight: 600 }}>

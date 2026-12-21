@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { civilDateLabel } from "@/lib/hebrew";
+import { civilDateLabel, timeAgo } from "@/lib/hebrew";
+import { memberActivity } from "@/lib/activity";
 import { MemberForm } from "./member-form";
 import { ActionButton } from "../../ui";
 import { setMemberStatus, deleteMember } from "../../actions";
@@ -15,11 +16,23 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
   const admin = createAdminClient();
   const { data: m } = await admin.from("profiles").select("*").eq("id", id).maybeSingle();
   if (!m) notFound();
-  const [{ data: regs }, { data: posts }] = await Promise.all([
+  const [{ data: regs }, { data: posts }, activity, comments, cheques, messages] = await Promise.all([
     admin.from("registrations").select("event_id, created_at, events(title, event_date)").eq("user_id", id).order("created_at", { ascending: false }).limit(20),
     admin.from("posts").select("id, title, status, created_at").eq("author_id", id).order("created_at", { ascending: false }).limit(20),
+    memberActivity(id),
+    admin.from("comments").select("created_at", { count: "exact" }).eq("author_id", id).order("created_at", { ascending: false }).limit(1),
+    admin.from("hosting_proposals").select("id", { count: "exact", head: true }).eq("user_id", id),
+    admin.from("team_messages").select("id", { count: "exact", head: true }).eq("user_id", id),
   ]);
   const name = `${m.first_name} ${m.last_name}`.trim();
+  const lastComment = comments.data?.[0]?.created_at ?? null;
+  const stat = (label: string, value: string | number, note?: string) => (
+    <span style={{ flex: "1 1 120px", background: "#FFFFFF", borderRadius: 12, padding: "8px 12px", display: "flex", flexDirection: "column", gap: 1 }}>
+      <span style={{ fontSize: 13, color: "#7A5566" }}>{label}</span>
+      <span style={{ fontSize: 22, fontWeight: 700, color: "#4A1942", lineHeight: 1.15 }}>{value}</span>
+      {note && <span style={{ fontSize: 12, color: "#7A5566" }}>{note}</span>}
+    </span>
+  );
 
   return (
     <section style={{ background: "#FFFFFF", border: "2px solid #F0E2D8", borderRadius: 24, padding: 22, display: "flex", flexDirection: "column", gap: 18 }}>
@@ -51,6 +64,24 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
             </ActionButton>
           )}
         </span>
+      </div>
+
+      {/* What she did on the site (the owner, 21.12: «כמה נכנסה וכו׳, ואם הגיבה»). */}
+      <div data-testid="member-activity" style={{ background: "#FBF1EA", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+        <strong style={{ fontSize: 17 }}>פעילות באתר</strong>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {stat("כניסות", activity.entries)}
+          {stat("ביקורים", activity.visits)}
+          {stat("ימי פעילות", activity.days)}
+          {stat("ביקור אחרון", activity.last_at ? timeAgo(activity.last_at) : "—", activity.last_at ? civilDateLabel(activity.last_at.slice(0, 10)) : undefined)}
+          {stat("תגובות", comments.count ?? 0, lastComment ? `האחרונה ${timeAgo(lastComment)}` : "לא הגיבה עדיין")}
+          {stat("צ׳קים במיליונרית", cheques.count ?? 0)}
+          {stat("פניות לצוות", messages.count ?? 0)}
+        </div>
+        <p style={{ margin: 0, fontSize: 15, color: "#5A3348", lineHeight: 1.7 }}>
+          {activity.areas.length === 0 ? "עדיין לא נרשמו ביקורים (הספירה התחילה ב-21.12.2026)." : <>לאן נכנסה: {activity.areas.map((a) => `${a.label} ${a.visits}`).join(" · ")}</>}
+        </p>
+        <p style={{ margin: 0, fontSize: 13, color: "#7A5566" }}>כניסה = פתיחת האתר אחרי חצי שעה לפחות של שקט · ביקור = פתיחת חלק באתר (ריענון בתוך דקה לא נספר).</p>
       </div>
 
       <MemberForm member={{ id: m.id, first_name: m.first_name, last_name: m.last_name, email: m.email, phone: m.phone, birth_month: m.birth_month, role: m.role, over_30_confirmed: m.over_30_confirmed, remind_birthday: m.remind_birthday }} />
