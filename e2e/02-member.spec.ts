@@ -147,23 +147,33 @@ test.describe("member flows", () => {
     await expect(side.getByTestId("emoji-name")).toHaveText("QA פרח השבוע");
     await expect(side.getByTestId("emoji-credit")).toHaveText("מגישה: דקלה");
     // Icon reactions (the team, 22.12): the meaning shows on hover, a click reacts once per member, another icon replaces it, the same icon takes it back.
+    // The card updates at once and the server answers a moment later: `saved` waits for that answer before anything reads the server.
+    const saved = () => page.waitForResponse((r) => r.request().method() === "POST" && /\/forum(\?|$)/.test(r.url()) && r.ok());
     const wink = side.getByTestId("emoji-react-4");
     await wink.hover();
     await expect(wink.locator(".emoji-tip")).toHaveText("נמסתי");
     await expect(wink.locator(".emoji-tip")).toHaveCSS("opacity", "1");
+    let ack = saved();
     await wink.click();
     await expect(wink).toHaveAttribute("aria-pressed", "true");
     await expect(wink.locator(".emoji-react-count")).toHaveText(/^\d+$/);
     await expect(side.getByTestId("emoji-react-line")).toHaveText("הגבת: נמסתי");
+    await ack;
     await page.reload();
     await expect(side.getByTestId("emoji-react-4")).toHaveAttribute("aria-pressed", "true");
+    ack = saved();
     await side.getByTestId("emoji-react-1").click();
     await expect(side.getByTestId("emoji-react-1")).toHaveAttribute("aria-pressed", "true");
     await expect(side.getByTestId("emoji-react-4")).toHaveAttribute("aria-pressed", "false");
     await expect(side.getByTestId("emoji-react-line")).toHaveText("הגבת: אהבתי");
+    await ack;
+    ack = saved();
     await side.getByTestId("emoji-react-1").click();
     await expect(side.getByTestId("emoji-react-1")).toHaveAttribute("aria-pressed", "false");
     await expect(side.getByTestId("emoji-react-line")).toHaveText("מה הרגשת?");
+    await ack;
+    await page.reload();
+    await expect(side.getByTestId("emoji-react-1")).toHaveAttribute("aria-pressed", "false");
     await expect(side.getByText("QA פריחה קטנה של תחילת שבוע")).toBeVisible();
     await expect(side.getByText("QA שורה שנייה")).toBeVisible();
     await expect(side.getByRole("link", { name: /QA שיר של פרח/ })).toHaveAttribute("href", "https://example.com/qa-song");

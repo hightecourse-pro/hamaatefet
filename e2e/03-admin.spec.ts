@@ -248,9 +248,11 @@ test.describe("admin", () => {
     await expect(side.getByText("QA עולה למעלה")).toBeVisible();
     await expect(side.getByRole("link", { name: /QA שיר הבלון/ })).toHaveAttribute("href", "https://example.com/qa-balloon");
     await expect(side.getByText(/^1 מתוך \d+$/)).toBeVisible();
-    // Her icon reaction reaches the team's list (the team, 22.12).
+    // Her icon reaction reaches the team's list (the team, 22.12) – once the server has answered her click.
+    const saved = member.waitForResponse((r) => r.request().method() === "POST" && /\/forum(\?|$)/.test(r.url()) && r.ok());
     await side.getByTestId("emoji-react-5").click();
     await expect(side.getByTestId("emoji-react-5")).toHaveAttribute("aria-pressed", "true");
+    await saved;
     await page.reload();
     await expect(row.getByTestId("emoji-reactions")).toHaveText("1 הגיבה · 🤔 1");
 
