@@ -879,6 +879,43 @@ export type Database = {
           },
         ]
       }
+      visits: {
+        Row: {
+          area: string
+          at: string
+          id: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          area: string
+          at?: string
+          id?: never
+          user_id: string
+        }
+        Update: {
+          area?: string
+          at?: string
+          id?: never
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "member_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       member_directory: {
@@ -971,6 +1008,11 @@ export type Database = {
       is_active: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       record_post_view: { Args: { pid: string }; Returns: undefined }
+      record_visit: { Args: { a: string }; Returns: undefined }
+      visit_stats: {
+        Args: { since: string | null; uid: string | null }
+        Returns: { user_id: string; area: string | null; visits: number; entries: number; days: number; first_at: string; last_at: string }[]
+      }
       registration_count: { Args: { eid: string }; Returns: number }
       topic_team_count: { Args: { eid: string }; Returns: number }
     }

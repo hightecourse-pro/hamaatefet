@@ -111,8 +111,9 @@ test.describe("admin", () => {
     await expect(page.getByTestId("qa-question")).toContainText("אתן שאלתן");
     await expect(page.getByTestId("qa-question")).toContainText("מתי המפגש הבא?");
     await expect(page.getByTestId("qa-answer")).toContainText("ורוחמה עונה:");
-    // A Q&A never says who posted it – it is always the team (the owner, 20.12).
+    // A Q&A never says who posted it – it is always the team (the owner, 20.12); its avatar is the team's mark, not a question mark (21.12).
     await expect(page.locator("article").first()).not.toContainText("מנהלת בדיקה");
+    await expect(page.locator("article").first().getByTestId("team-mark")).toBeVisible();
     await expect(page.getByTestId("qa-answer")).toContainText("QA התשובה של המומחית");
     await expect(page.getByText(/אפשר להגיב עד/)).toBeVisible();
     await expect(page.getByTestId("thread-views")).toContainText("0 צפו");
@@ -472,5 +473,37 @@ test.describe("admin", () => {
     await page.locator('[name="reset:authmail.confirm.intro"]').check();
     await page.locator("form").filter({ has: page.locator('[name="v:authmail.confirm.intro"]') }).getByRole("button", { name: "שמירת הקבוצה" }).click();
     await expect(page.locator('p[role="status"], p[role="alert"]').first()).toContainText("נשמר");
+  });
+
+  test("activity: a member's visits show on her page and on the activity dashboard", async ({ page, browser }) => {
+    // The member opens three parts of the site; each visit is recorded once her page is out.
+    const ctx = await browser.newContext({ storageState: STATE.member });
+    const member = await ctx.newPage();
+    for (const path of ["/home", "/forum", "/members"]) await member.goto(path, { waitUntil: "networkidle" });
+    await ctx.close();
+
+    await page.goto(`/admin?q=${encodeURIComponent(account("member").email)}`);
+    await page.locator("tr", { hasText: account("member").email }).getByRole("link", { name: "עריכה" }).click();
+    await expect(page).toHaveURL(/\/admin\/members\//);
+    const block = page.getByTestId("member-activity");
+    await expect(block).toContainText("פעילות באתר");
+    await expect(async () => {
+      await page.reload();
+      await expect(block).toContainText("לאן נכנסה: ");
+      await expect(block).toContainText("הפורום");
+    }).toPass({ timeout: 30_000 });
+    await expect(block).toContainText("כניסות");
+    await expect(block).toContainText("תגובות");
+
+    await page.goto("/admin/activity?range=7");
+    await expect(page.getByRole("heading", { name: "פעילות", exact: true })).toBeVisible();
+    await expect(page.getByTestId("activity-tiles")).toContainText("משתתפות שנכנסו");
+    await expect(page.getByTestId("activity-areas")).toContainText("הפורום");
+    await expect(page.getByTestId("activity-areas")).toContainText("המשתתפות");
+    await expect(page.getByTestId("activity-top").getByRole("link", { name: "חברה בדיקה" })).toBeVisible();
+    await expect(page.getByTestId("activity-content")).toContainText("תגובות");
+    await page.getByRole("link", { name: "מאז ההתחלה" }).click();
+    await expect(page).toHaveURL(/range=all/);
+    await expect(page.getByTestId("activity-top").getByRole("link", { name: "חברה בדיקה" })).toBeVisible();
   });
 });
