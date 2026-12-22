@@ -103,7 +103,7 @@ export function EmojiPanel({ weeks, place, copy, reactions }: { weeks: EmojiWeek
           <span data-testid="emoji-react-line" style={{ fontSize: 13, color: r.mine ? "#A3304A" : "#9A7F8C", fontWeight: r.mine ? 600 : 400 }}>
             {r.mine ? t("emoji.react.mine", { תגובה: mineLabel }) : t("emoji.react.prompt")}
           </span>
-          <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 5, justifyContent: "center", flexWrap: "wrap" }}>
             {slots.map((s) => {
               const n = r.counts[s.slot] ?? 0;
               const mine = r.mine === s.slot;
