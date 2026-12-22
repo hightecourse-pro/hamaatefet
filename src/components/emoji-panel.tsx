@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { emojiImageUrl, emptyReactions, reactionSlots, type EmojiReactions, type EmojiWeek, type WeekReactions } from "@/lib/emoji";
 import { civilDateLabel } from "@/lib/hebrew";
 import { tx, type Copy } from "@/lib/copy";
@@ -20,8 +20,10 @@ export function EmojiPanel({ weeks, place, copy, reactions }: { weeks: EmojiWeek
   const t = (k: string, vars?: Record<string, string | number>) => tx(copy, k, vars);
   const [i, setI] = useState(0);
   const [rx, setRx] = useState<EmojiReactions>(reactions ?? {});
-  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // Clicks are applied at once and sent one after the other; only the newest answer is applied.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const seq = useRef(0);
   if (!weeks.length) return null;
   const w = weeks[Math.min(i, weeks.length - 1)];
   // Newest first: "previous week" moves to a higher index, "next week" to a lower one.
@@ -33,8 +35,7 @@ export function EmojiPanel({ weeks, place, copy, reactions }: { weeks: EmojiWeek
   const r: WeekReactions = rx[w.id] ?? emptyReactions();
   const mineLabel = r.mine ? (slots.find((s) => s.slot === r.mine)?.label ?? "") : "";
 
-  async function react(slot: number) {
-    if (busy) return;
+  function react(slot: number) {
     const wid = w.id;
     const cur = rx[wid] ?? emptyReactions();
     const remove = cur.mine === slot;
@@ -43,18 +44,17 @@ export function EmojiPanel({ weeks, place, copy, reactions }: { weeks: EmojiWeek
     if (!remove) next.counts[slot] += 1;
     setErr(null);
     setRx((m) => ({ ...m, [wid]: next }));
-    setBusy(true);
-    try {
-      const res = await reactEmoji(wid, remove ? 0 : slot);
-      if (res.error) {
+    const my = ++seq.current;
+    queue.current = queue.current.then(async () => {
+      const res = await reactEmoji(wid, remove ? 0 : slot).catch((): Awaited<ReturnType<typeof reactEmoji>> => ({ error: "" }));
+      if (my !== seq.current) return;
+      if (res.error !== null) {
         setRx((m) => ({ ...m, [wid]: cur }));
-        setErr(res.error);
+        setErr(res.error || null);
       } else if (res.counts) {
         setRx((m) => ({ ...m, [wid]: { counts: res.counts ?? next.counts, mine: res.mine ?? null } }));
       }
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   return (

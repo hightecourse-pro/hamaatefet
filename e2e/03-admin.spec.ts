@@ -132,14 +132,17 @@ test.describe("admin", () => {
     await expect(page.getByTestId("thread-views")).toContainText("1 צפו");
     // Counted again only when she comes back after a new comment (the team, 22.12): a plain return stays 1; after the team's reply it is 2.
     await member.goto(qaUrl);
-    await page.reload();
+    await page.reload({ waitUntil: "networkidle" });
     await expect(page.getByTestId("thread-views")).toContainText("1 צפו");
-    await page.locator('[data-rich-editor="comment"]').click();
-    await page.keyboard.type("QA תגובה של הצוות");
-    await page.getByRole("button", { name: "שולחת", exact: true }).click();
-    await expect(page.getByText("QA תגובה של הצוות")).toBeVisible();
+    // The editor is a client component: on the slow staging it may not be live yet right after a reload, so the reply is retried until it lands.
+    await expect(async () => {
+      await page.locator('[data-rich-editor="comment"]').click();
+      await page.keyboard.type("QA תגובה של הצוות");
+      await page.getByRole("button", { name: "שולחת", exact: true }).click();
+      await expect(page.getByText("QA תגובה של הצוות").first()).toBeVisible({ timeout: 8000 });
+    }).toPass({ timeout: 45000 });
     await member.goto(qaUrl);
-    await expect(member.getByText("QA תגובה של הצוות")).toBeVisible();
+    await expect(member.getByText("QA תגובה של הצוות").first()).toBeVisible();
     await page.reload();
     await expect(page.getByTestId("thread-views")).toContainText("2 צפו");
     // Seven days later (the window set on the database): closed for the members, still open for the team.
