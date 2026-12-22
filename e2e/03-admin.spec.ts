@@ -134,15 +134,17 @@ test.describe("admin", () => {
     await member.goto(qaUrl);
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.getByTestId("thread-views")).toContainText("1 צפו");
-    // The editor is a client component: on the slow staging it may not be live yet right after a reload, so the reply is retried until it lands.
+    // The editor is a client component: on the slow staging it may not be live yet right after a reload, so the reply is retried until it
+    // lands in the comments list (the typed text alone, still in the editor, is not the posted comment).
+    const posted = page.getByRole("region", { name: "התגובות" }).getByText("QA תגובה של הצוות").first();
     await expect(async () => {
       await page.locator('[data-rich-editor="comment"]').click();
       await page.keyboard.type("QA תגובה של הצוות");
       await page.getByRole("button", { name: "שולחת", exact: true }).click();
-      await expect(page.getByText("QA תגובה של הצוות").first()).toBeVisible({ timeout: 8000 });
-    }).toPass({ timeout: 45000 });
+      await expect(posted).toBeVisible({ timeout: 12000 });
+    }).toPass({ timeout: 60000 });
     await member.goto(qaUrl);
-    await expect(member.getByText("QA תגובה של הצוות").first()).toBeVisible();
+    await expect(member.getByRole("region", { name: "התגובות" }).getByText("QA תגובה של הצוות").first()).toBeVisible();
     await page.reload();
     await expect(page.getByTestId("thread-views")).toContainText("2 צפו");
     // Seven days later (the window set on the database): closed for the members, still open for the team.
