@@ -15,6 +15,44 @@ export interface EmojiWeek {
   animate: boolean;
 }
 
+/** Icon reactions on one week (the team, 22.12): counts per slot 1–5 (index 0 unused) and the viewer's own slot. */
+export interface WeekReactions {
+  counts: number[];
+  mine: number | null;
+}
+export type EmojiReactions = Record<string, WeekReactions>;
+export const emptyReactions = (): WeekReactions => ({ counts: [0, 0, 0, 0, 0, 0], mine: null });
+
+/** The counts of the given weeks for the signed-in viewer (rpc emoji_reaction_counts: active members and the team). */
+export async function listEmojiReactions(supabase: SupabaseClient<Database>, weekIds: string[]): Promise<EmojiReactions> {
+  if (!weekIds.length) return {};
+  try {
+    const { data } = await supabase.rpc("emoji_reaction_counts", { wids: weekIds });
+    const out: EmojiReactions = {};
+    for (const r of data ?? []) {
+      const w = (out[r.week_id] ??= emptyReactions());
+      if (r.slot >= 1 && r.slot <= 5) {
+        w.counts[r.slot] = Number(r.n);
+        if (r.mine) w.mine = r.slot;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** The reaction icons out of «תוכן האתר» (symbol + the meaning shown on hover); an empty symbol or a hyphen drops the slot. */
+export function reactionSlots(copy: Record<string, string>): { slot: number; symbol: string; label: string }[] {
+  const out: { slot: number; symbol: string; label: string }[] = [];
+  for (let s = 1; s <= 5; s++) {
+    const symbol = (copy[`emoji.react.${s}.symbol`] ?? "").trim();
+    if (!symbol || symbol === "-") continue;
+    out.push({ slot: s, symbol, label: (copy[`emoji.react.${s}.label`] ?? "").trim() });
+  }
+  return out;
+}
+
 /** The public URL of an uploaded picture (bucket "emoji" is public). */
 export function emojiImageUrl(path: string): string {
   return `${(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "")}/storage/v1/object/public/emoji/${path}`;

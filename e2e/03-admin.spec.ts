@@ -130,6 +130,18 @@ test.describe("admin", () => {
     await expect(member.getByRole("button", { name: "שולחת", exact: true })).toBeVisible();
     await page.goto(qaUrl);
     await expect(page.getByTestId("thread-views")).toContainText("1 צפו");
+    // Counted again only when she comes back after a new comment (the team, 22.12): a plain return stays 1; after the team's reply it is 2.
+    await member.goto(qaUrl);
+    await page.reload();
+    await expect(page.getByTestId("thread-views")).toContainText("1 צפו");
+    await page.locator('[data-rich-editor="comment"]').click();
+    await page.keyboard.type("QA תגובה של הצוות");
+    await page.getByRole("button", { name: "שולחת", exact: true }).click();
+    await expect(page.getByText("QA תגובה של הצוות")).toBeVisible();
+    await member.goto(qaUrl);
+    await expect(member.getByText("QA תגובה של הצוות")).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId("thread-views")).toContainText("2 צפו");
     // Seven days later (the window set on the database): closed for the members, still open for the team.
     const db = await serviceClient();
     const { error: closeErr } = await db.from("posts").update({ closes_at: new Date(Date.now() - 60_000).toISOString() }).eq("title", "QA שאלה").eq("kind", "qa");
@@ -231,6 +243,11 @@ test.describe("admin", () => {
     await expect(side.getByText("QA עולה למעלה")).toBeVisible();
     await expect(side.getByRole("link", { name: /QA שיר הבלון/ })).toHaveAttribute("href", "https://example.com/qa-balloon");
     await expect(side.getByText(/^1 מתוך \d+$/)).toBeVisible();
+    // Her icon reaction reaches the team's list (the team, 22.12).
+    await side.getByTestId("emoji-react-5").click();
+    await expect(side.getByTestId("emoji-react-5")).toHaveAttribute("aria-pressed", "true");
+    await page.reload();
+    await expect(row.getByTestId("emoji-reactions")).toHaveText("1 הגיבה · 🤔 1");
 
     await row.getByRole("button", { name: "עריכה" }).click();
     const edit = row.getByTestId("emoji-edit-form");

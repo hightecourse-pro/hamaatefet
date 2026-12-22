@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { emojiImageUrl, type EmojiWeek } from "@/lib/emoji";
+import { emojiImageUrl, emptyReactions, reactionSlots, type EmojiReactions, type EmojiWeek, type WeekReactions } from "@/lib/emoji";
 import { civilDateLabel } from "@/lib/hebrew";
 import { tx, type Copy } from "@/lib/copy";
+import { reactEmoji } from "@/app/(app)/forum/actions";
 
 const ARROW = { width: 36, height: 36, borderRadius: "50%", border: "1.5px solid #EAD3C6", background: "#FFFFFF", color: "#6E0F1A", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none" } as const;
 
@@ -12,10 +13,15 @@ const ARROW = { width: 36, height: 36, borderRadius: "50%", border: "1.5px solid
  * symbol (animated when the team says so), the name the team gave it, a one-line
  * explanation, a short poem, a picture and a link to a real song. Arrows browse
  * the previous weeks (at the bottom of the card); it always opens on this week's. `weeks` are newest first.
+ * Under the content, five icons to react with (the team, 22.12): the meaning shows on hover,
+ * one icon per member per week, another icon replaces it, the same one again takes it back.
  */
-export function EmojiPanel({ weeks, place, copy }: { weeks: EmojiWeek[]; place: "side" | "inline"; copy: Copy }) {
+export function EmojiPanel({ weeks, place, copy, reactions }: { weeks: EmojiWeek[]; place: "side" | "inline"; copy: Copy; reactions?: EmojiReactions }) {
   const t = (k: string, vars?: Record<string, string | number>) => tx(copy, k, vars);
   const [i, setI] = useState(0);
+  const [rx, setRx] = useState<EmojiReactions>(reactions ?? {});
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   if (!weeks.length) return null;
   const w = weeks[Math.min(i, weeks.length - 1)];
   // Newest first: "previous week" moves to a higher index, "next week" to a lower one.
@@ -23,6 +29,34 @@ export function EmojiPanel({ weeks, place, copy }: { weeks: EmojiWeek[]; place: 
   const hasNext = i > 0;
   // «מגישה: דקלה» under the column's name (the owner, 20.12); a hyphen in «תוכן האתר» hides the line.
   const credit = (copy["emoji.credit"] ?? "").trim();
+  const slots = reactionSlots(copy);
+  const r: WeekReactions = rx[w.id] ?? emptyReactions();
+  const mineLabel = r.mine ? (slots.find((s) => s.slot === r.mine)?.label ?? "") : "";
+
+  async function react(slot: number) {
+    if (busy) return;
+    const wid = w.id;
+    const cur = rx[wid] ?? emptyReactions();
+    const remove = cur.mine === slot;
+    const next: WeekReactions = { counts: [...cur.counts], mine: remove ? null : slot };
+    if (cur.mine) next.counts[cur.mine] = Math.max(0, next.counts[cur.mine] - 1);
+    if (!remove) next.counts[slot] += 1;
+    setErr(null);
+    setRx((m) => ({ ...m, [wid]: next }));
+    setBusy(true);
+    try {
+      const res = await reactEmoji(wid, remove ? 0 : slot);
+      if (res.error) {
+        setRx((m) => ({ ...m, [wid]: cur }));
+        setErr(res.error);
+      } else if (res.counts) {
+        setRx((m) => ({ ...m, [wid]: { counts: res.counts ?? next.counts, mine: res.mine ?? null } }));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <aside className={place === "side" ? "emoji-side" : "emoji-inline"} data-testid={`emoji-${place}`} aria-label={t("emoji.title")} style={{ background: "#FFFFFF", border: "2px solid #F0E2D8", borderRadius: 22, padding: "16px 16px 14px", flexDirection: "column", gap: 10, boxShadow: "6px 6px 0 #FCE3CC" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
@@ -64,6 +98,33 @@ export function EmojiPanel({ weeks, place, copy }: { weeks: EmojiWeek[]; place: 
           </a>
         )}
       </div>
+      {slots.length > 0 && (
+        <div data-testid="emoji-react" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, paddingTop: 4 }}>
+          <span data-testid="emoji-react-line" style={{ fontSize: 13, color: r.mine ? "#A3304A" : "#9A7F8C", fontWeight: r.mine ? 600 : 400 }}>
+            {r.mine ? t("emoji.react.mine", { תגובה: mineLabel }) : t("emoji.react.prompt")}
+          </span>
+          <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap" }}>
+            {slots.map((s) => {
+              const n = r.counts[s.slot] ?? 0;
+              const mine = r.mine === s.slot;
+              return (
+                <button key={s.slot} type="button" className={"emoji-react" + (mine ? " is-mine" : "")} aria-pressed={mine} aria-label={s.label} data-testid={`emoji-react-${s.slot}`} onClick={() => react(s.slot)}>
+                  <span aria-hidden="true">{s.symbol}</span>
+                  {n > 0 && <span className="emoji-react-count">{n}</span>}
+                  <span className="emoji-tip" aria-hidden="true">
+                    {s.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {err && (
+            <span role="alert" style={{ fontSize: 13, color: "#9A4318" }}>
+              {err}
+            </span>
+          )}
+        </div>
+      )}
       {/* The arrows live at the bottom (the owner, 20.12): previous week on the right, next on the left, the date between them. */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, borderTop: "1px dashed #EBD4C8", paddingTop: 10 }}>
         <button type="button" onClick={() => hasPrev && setI(i + 1)} disabled={!hasPrev} aria-label={t("emoji.prev")} style={{ ...ARROW, opacity: hasPrev ? 1 : 0.35 }}>

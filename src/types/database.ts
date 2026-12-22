@@ -144,6 +144,50 @@ export type Database = {
           },
         ]
       }
+      emoji_reactions: {
+        Row: {
+          at: string
+          slot: number
+          user_id: string
+          week_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          slot: number
+          user_id: string
+          week_id: string
+        }
+        Update: {
+          at?: string
+          slot?: number
+          user_id?: string
+          week_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emoji_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "member_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emoji_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emoji_reactions_week_id_fkey"
+            columns: ["week_id"]
+            isOneToOne: false
+            referencedRelation: "emoji_weeks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       emoji_weeks: {
         Row: {
           animate: boolean
@@ -503,19 +547,25 @@ export type Database = {
       post_views: {
         Row: {
           first_at: string
+          last_at: string
           post_id: string
           user_id: string
+          views: number
         }
         ComputedFields: never
         Insert: {
           first_at?: string
+          last_at?: string
           post_id: string
           user_id: string
+          views?: number
         }
         Update: {
           first_at?: string
+          last_at?: string
           post_id?: string
           user_id?: string
+          views?: number
         }
         Relationships: [
           {
@@ -1005,8 +1055,10 @@ export type Database = {
       ad_click: { Args: { aid: string }; Returns: string }
       birth_month_count: { Args: { m: number }; Returns: number }
       email_registered: { Args: { e: string }; Returns: boolean }
+      emoji_reaction_counts: { Args: { wids: string[] }; Returns: { week_id: string; slot: number; n: number; mine: boolean }[] }
       is_active: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      react_emoji: { Args: { wid: string; s: number }; Returns: undefined }
       record_post_view: { Args: { pid: string }; Returns: undefined }
       record_visit: { Args: { a: string }; Returns: undefined }
       visit_stats: {

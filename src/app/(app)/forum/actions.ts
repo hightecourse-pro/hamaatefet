@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireActive } from "@/lib/auth";
 import { sanitizeRich, isRichEmpty, richToText } from "@/lib/rich-text";
 import { getContent } from "@/lib/content";
+import { listEmojiReactions, emptyReactions } from "@/lib/emoji";
 
 export interface ForumState {
   error: string | null;
@@ -105,6 +106,21 @@ export async function createQa(_prev: ForumState, fd: FormData): Promise<ForumSt
   revalidatePath("/admin/forum");
   revalidatePath("/admin/inbox");
   return { error: null, ok: true, postId: created.id };
+}
+
+/**
+ * One icon on the emoji of the week (the team, 22.12): slot 1–5 sets or replaces her
+ * reaction, 0 takes it back. Returns the week's fresh counts so the card updates in place.
+ */
+export async function reactEmoji(weekId: string, slot: number): Promise<{ error: string | null; counts?: number[]; mine?: number | null }> {
+  await requireActive();
+  const supabase = await createClient();
+  const bad = !/^[0-9a-f-]{36}$/i.test(weekId) || !Number.isInteger(slot) || slot < 0 || slot > 5;
+  const { error } = bad ? { error: new Error("bad input") } : await supabase.rpc("react_emoji", { wid: weekId, s: slot });
+  if (error) return { error: (await getContent()).get("emoji.react.err") };
+  const r = (await listEmojiReactions(supabase, [weekId]))[weekId] ?? emptyReactions();
+  revalidatePath("/forum");
+  return { error: null, counts: r.counts, mine: r.mine };
 }
 
 export async function toggleLike(postId: string): Promise<{ error: string | null }> {

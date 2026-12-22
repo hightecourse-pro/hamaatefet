@@ -6,8 +6,8 @@ import { setEmojiPublished, deleteEmojiWeek } from "../actions";
 import { ActionButton, Toggle } from "../ui";
 import { civilDateLabel } from "@/lib/hebrew";
 
-/** One week in the list: a summary line with the switches, and «עריכה» opening the full form. */
-export function EmojiWeekRow({ w, current, defaultWeekStart }: { w: EmojiRow; current: boolean; defaultWeekStart: string }) {
+/** One week in the list: a summary line with the switches (and the members' icon reactions), and «עריכה» opening the full form. */
+export function EmojiWeekRow({ w, current, defaultWeekStart, reactions = "" }: { w: EmojiRow; current: boolean; defaultWeekStart: string; reactions?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div data-testid="emoji-row" style={{ display: "flex", flexDirection: "column", gap: 10, padding: "12px 14px", borderRadius: 16, background: w.published ? "#FBF1EA" : "#F6F0EC", border: current ? "2px solid #F0A35E" : "2px solid transparent", opacity: w.published ? 1 : 0.85 }}>
@@ -28,6 +28,11 @@ export function EmojiWeekRow({ w, current, defaultWeekStart }: { w: EmojiRow; cu
               {w.song_title ? ` · ♪ ${w.song_title}` : ""}
               {w.animate ? " · מונפש" : ""}
             </span>
+            {reactions && (
+              <span data-testid="emoji-reactions" style={{ fontSize: 13, color: "#9A4318", fontWeight: 600 }}>
+                {reactions}
+              </span>
+            )}
           </span>
         </span>
         <span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
