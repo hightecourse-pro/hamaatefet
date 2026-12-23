@@ -25,8 +25,8 @@ export default async function AdminEmojiPage() {
   // Icon reactions per week (the team, 22.12): «N הגיבו · 🙂 2 · 😉 1», the symbols as «תוכן האתר» has them.
   const perWeek = new Map<string, number[]>();
   for (const r of rx ?? []) {
-    const a = perWeek.get(r.week_id) ?? [0, 0, 0, 0, 0, 0];
-    if (r.slot >= 1 && r.slot <= 5) a[r.slot] += 1;
+    const a = perWeek.get(r.week_id) ?? [0, 0, 0, 0, 0];
+    if (r.slot >= 1 && r.slot <= 4) a[r.slot] += 1;
     perWeek.set(r.week_id, a);
   }
   const reactionLine = (id: string): string => {
@@ -34,7 +34,7 @@ export default async function AdminEmojiPage() {
     if (!a) return "";
     const total = a.reduce((x, y) => x + y, 0);
     const parts: string[] = [];
-    for (let s = 1; s <= 5; s++) if (a[s]) parts.push(`${c.get(`emoji.react.${s}.symbol`)} ${a[s]}`);
+    for (let s = 1; s <= 4; s++) if (a[s]) parts.push(`${c.get(`emoji.react.${s}.symbol`)} ${a[s]}`);
     return `${total === 1 ? "1 הגיבה" : `${total} הגיבו`} · ${parts.join(" · ")}`;
   };
   const today = todayIsrael();

@@ -157,7 +157,9 @@ test.describe("member flows", () => {
     await wink.click();
     await expect(wink).toHaveAttribute("aria-pressed", "true");
     await expect(wink.locator(".emoji-react-count")).toHaveText(/^\d+$/);
-    await expect(side.getByTestId("emoji-react-line")).toHaveText("הגבת: נמסתי");
+    // No caption above the icons (the owner, 23.12): the meaning lives in the hover bubble only.
+    await expect(side.getByTestId("emoji-react")).not.toContainText("הגבת");
+    await expect(side.getByTestId("emoji-react-5")).toHaveCount(0);
     await ack;
     await page.reload();
     await expect(side.getByTestId("emoji-react-4")).toHaveAttribute("aria-pressed", "true");
@@ -165,12 +167,10 @@ test.describe("member flows", () => {
     await side.getByTestId("emoji-react-1").click();
     await expect(side.getByTestId("emoji-react-1")).toHaveAttribute("aria-pressed", "true");
     await expect(side.getByTestId("emoji-react-4")).toHaveAttribute("aria-pressed", "false");
-    await expect(side.getByTestId("emoji-react-line")).toHaveText("הגבת: אהבתי");
     await ack;
     ack = saved();
     await side.getByTestId("emoji-react-1").click();
     await expect(side.getByTestId("emoji-react-1")).toHaveAttribute("aria-pressed", "false");
-    await expect(side.getByTestId("emoji-react-line")).toHaveText("מה הרגשת?");
     await ack;
     await page.reload();
     await expect(side.getByTestId("emoji-react-1")).toHaveAttribute("aria-pressed", "false");

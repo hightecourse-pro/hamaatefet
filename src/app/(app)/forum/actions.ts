@@ -109,13 +109,13 @@ export async function createQa(_prev: ForumState, fd: FormData): Promise<ForumSt
 }
 
 /**
- * One icon on the emoji of the week (the team, 22.12): slot 1–5 sets or replaces her
+ * One icon on the emoji of the week (the team, 22.12): slot 1–4 sets or replaces her
  * reaction, 0 takes it back. Returns the week's fresh counts so the card updates in place.
  */
 export async function reactEmoji(weekId: string, slot: number): Promise<{ error: string | null; counts?: number[]; mine?: number | null }> {
   await requireActive();
   const supabase = await createClient();
-  const bad = !/^[0-9a-f-]{36}$/i.test(weekId) || !Number.isInteger(slot) || slot < 0 || slot > 5;
+  const bad = !/^[0-9a-f-]{36}$/i.test(weekId) || !Number.isInteger(slot) || slot < 0 || slot > 4;
   const { error } = bad ? { error: new Error("bad input") } : await supabase.rpc("react_emoji", { wid: weekId, s: slot });
   if (error) return { error: (await getContent()).get("emoji.react.err") };
   const r = (await listEmojiReactions(supabase, [weekId]))[weekId] ?? emptyReactions();

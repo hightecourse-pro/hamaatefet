@@ -13,8 +13,9 @@ const ARROW = { width: 36, height: 36, borderRadius: "50%", border: "1.5px solid
  * symbol (animated when the team says so), the name the team gave it, a one-line
  * explanation, a short poem, a picture and a link to a real song. Arrows browse
  * the previous weeks (at the bottom of the card); it always opens on this week's. `weeks` are newest first.
- * Under the content, five icons to react with (the team, 22.12): the meaning shows on hover,
- * one icon per member per week, another icon replaces it, the same one again takes it back.
+ * Under the content, four icons to react with (the team, 22.12; the owner, 23.12: no caption above them,
+ * and no «מתלבטת»): the meaning shows on hover only, one icon per member per week, another icon
+ * replaces it, the same one again takes it back.
  */
 export function EmojiPanel({ weeks, place, copy, reactions }: { weeks: EmojiWeek[]; place: "side" | "inline"; copy: Copy; reactions?: EmojiReactions }) {
   const t = (k: string, vars?: Record<string, string | number>) => tx(copy, k, vars);
@@ -33,7 +34,6 @@ export function EmojiPanel({ weeks, place, copy, reactions }: { weeks: EmojiWeek
   const credit = (copy["emoji.credit"] ?? "").trim();
   const slots = reactionSlots(copy);
   const r: WeekReactions = rx[w.id] ?? emptyReactions();
-  const mineLabel = r.mine ? (slots.find((s) => s.slot === r.mine)?.label ?? "") : "";
 
   function react(slot: number) {
     const wid = w.id;
@@ -99,11 +99,8 @@ export function EmojiPanel({ weeks, place, copy, reactions }: { weeks: EmojiWeek
         )}
       </div>
       {slots.length > 0 && (
-        <div data-testid="emoji-react" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, paddingTop: 4 }}>
-          <span data-testid="emoji-react-line" style={{ fontSize: 13, color: r.mine ? "#A3304A" : "#9A7F8C", fontWeight: r.mine ? 600 : 400 }}>
-            {r.mine ? t("emoji.react.mine", { תגובה: mineLabel }) : t("emoji.react.prompt")}
-          </span>
-          <div style={{ display: "flex", gap: 4, justifyContent: "center", flexWrap: "wrap", margin: "0 -6px" }}>
+        <div data-testid="emoji-react" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, paddingTop: 6 }}>
+          <div style={{ display: "flex", gap: 6, justifyContent: "center", flexWrap: "wrap" }}>
             {slots.map((s) => {
               const n = r.counts[s.slot] ?? 0;
               const mine = r.mine === s.slot;
