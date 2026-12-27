@@ -26,6 +26,7 @@ export function EmojiWeekRow({ w, current, defaultWeekStart, reactions = "" }: {
               מ-{civilDateLabel(w.week_start)}
               {w.description ? ` · „${w.description}“` : ""}
               {w.song_title ? ` · ♪ ${w.song_title}` : ""}
+              {w.song_path ? " · קובץ שיר" : ""}
               {w.animate ? " · מונפש" : ""}
             </span>
             {reactions && (

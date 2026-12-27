@@ -198,6 +198,7 @@ export type Database = {
           name: string
           poem: string
           published: boolean
+          song_path: string
           song_title: string
           song_url: string
           symbol: string
@@ -214,6 +215,7 @@ export type Database = {
           name: string
           poem?: string
           published?: boolean
+          song_path?: string
           song_title?: string
           song_url?: string
           symbol: string
@@ -229,6 +231,7 @@ export type Database = {
           name?: string
           poem?: string
           published?: boolean
+          song_path?: string
           song_title?: string
           song_url?: string
           symbol?: string

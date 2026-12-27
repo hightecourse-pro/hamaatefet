@@ -234,11 +234,16 @@ test.describe("admin", () => {
     await form.locator('textarea[name="poem"]').fill("QA שורה של בלון");
     await form.locator('input[name="song_title"]').fill("QA שיר הבלון");
     await form.locator('input[name="song_url"]').fill("https://example.com/qa-balloon");
+    // The picture and the song file go straight from the browser into the bucket (27.12).
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+    await form.locator('input[name="image"]').setInputFiles({ name: "qa-balloon.png", mimeType: "image/png", buffer: png });
+    await form.locator('input[name="song"]').setInputFiles({ name: "qa-balloon.mp3", mimeType: "audio/mpeg", buffer: Buffer.alloc(4096, 7) });
     await form.getByRole("button", { name: "הוספה" }).click();
-    await expect(form.getByRole("status")).toContainText("האימוג׳י נוסף");
+    await expect(form.getByRole("status")).toContainText("האימוג׳י נוסף", { timeout: 20000 });
     const row = page.locator('[data-testid="emoji-row"]', { hasText: "QA בלון" });
     await expect(row).toBeVisible();
     await expect(row).toContainText("השבוע");
+    await expect(row).toContainText("קובץ שיר");
 
     const memberCtx = await browser.newContext({ storageState: STATE.member });
     const member = await memberCtx.newPage();
@@ -247,6 +252,8 @@ test.describe("admin", () => {
     await expect(side.getByTestId("emoji-name")).toHaveText("QA בלון");
     await expect(side.getByText("QA עולה למעלה")).toBeVisible();
     await expect(side.getByRole("link", { name: /QA שיר הבלון/ })).toHaveAttribute("href", "https://example.com/qa-balloon");
+    await expect(side.getByTestId("emoji-song")).toHaveAttribute("src", /\/object\/public\/emoji\/[0-9a-f-]{36}\.mp3$/);
+    await expect(side.locator('img[src*="/object/public/emoji/"]')).toHaveAttribute("src", /\.png$/);
     await expect(side.getByText(/^1 מתוך \d+$/)).toBeVisible();
     // Her icon reaction reaches the team's list (the team, 22.12) – once the server has answered her click.
     const saved = member.waitForResponse((r) => r.request().method() === "POST" && /\/forum(\?|$)/.test(r.url()) && r.ok());

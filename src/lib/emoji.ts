@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 
-/** One week's «אִימוּגִ'י»: the symbol, the name the team gave it, a one-line explanation, a short poem, a picture and a real song. */
+/** One week's «אִימוּגִ'י»: the symbol, the name the team gave it, a one-line explanation, a short poem, a picture and a real song (a link, a file, or both). */
 export interface EmojiWeek {
   id: string;
   week_start: string;
@@ -12,6 +12,7 @@ export interface EmojiWeek {
   image_path: string;
   song_title: string;
   song_url: string;
+  song_path: string;
   animate: boolean;
 }
 
@@ -68,7 +69,7 @@ export async function listEmojiWeeks(supabase: SupabaseClient<Database>, limit =
   try {
     const { data } = await supabase
       .from("emoji_weeks")
-      .select("id, week_start, symbol, name, description, poem, image_path, song_title, song_url, animate")
+      .select("id, week_start, symbol, name, description, poem, image_path, song_title, song_url, song_path, animate")
       .eq("published", true)
       .lte("week_start", todayIsrael())
       .order("week_start", { ascending: false })

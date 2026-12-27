@@ -91,11 +91,20 @@ export function EmojiPanel({ weeks, place, copy, reactions }: { weeks: EmojiWeek
           // eslint-disable-next-line @next/next/no-img-element
           <img src={emojiImageUrl(w.image_path)} alt={w.song_title || w.name} style={{ display: "block", width: "100%", maxHeight: 260, objectFit: "cover", borderRadius: 16, border: "1.5px solid #F0E2D8", marginTop: 6 }} />
         )}
-        {w.song_url && (
+        {w.song_url ? (
           <a href={w.song_url} target="_blank" rel="noopener" style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 4, padding: "6px 14px", borderRadius: 999, background: "#FBEDE4", color: "#6E0F1A", fontWeight: 600, fontSize: 15, textDecoration: "none" }}>
             <span aria-hidden="true">♪</span>
             {w.song_title || t("emoji.song")}
           </a>
+        ) : w.song_path && w.song_title ? (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 4, padding: "6px 14px", borderRadius: 999, background: "#FBEDE4", color: "#6E0F1A", fontWeight: 600, fontSize: 15 }}>
+            <span aria-hidden="true">♪</span>
+            {w.song_title}
+          </span>
+        ) : null}
+        {w.song_path && (
+          // The song as a file (the team, 27.12): a player in the card; nothing downloads before she presses play.
+          <audio controls preload="none" src={emojiImageUrl(w.song_path)} data-testid="emoji-song" aria-label={w.song_title || t("emoji.song")} style={{ width: "100%", marginTop: 4 }} />
         )}
       </div>
       {slots.length > 0 && (
