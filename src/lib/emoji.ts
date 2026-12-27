@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 
-/** One week's «אִימוּגִ'י»: the symbol, the name the team gave it, a one-line explanation, a short poem, a picture and a real song. */
+/** One week's «אִימוּגִ'י»: the symbol, the name the team gave it, a one-line explanation, a short poem, a picture and a real song (a link, a file, or both). */
 export interface EmojiWeek {
   id: string;
   week_start: string;
@@ -12,7 +12,46 @@ export interface EmojiWeek {
   image_path: string;
   song_title: string;
   song_url: string;
+  song_path: string;
   animate: boolean;
+}
+
+/** Icon reactions on one week (the team, 22.12; four icons since 23.12): counts per slot 1–4 (index 0 unused) and the viewer's own slot. */
+export interface WeekReactions {
+  counts: number[];
+  mine: number | null;
+}
+export type EmojiReactions = Record<string, WeekReactions>;
+export const emptyReactions = (): WeekReactions => ({ counts: [0, 0, 0, 0, 0], mine: null });
+
+/** The counts of the given weeks for the signed-in viewer (rpc emoji_reaction_counts: active members and the team). */
+export async function listEmojiReactions(supabase: SupabaseClient<Database>, weekIds: string[]): Promise<EmojiReactions> {
+  if (!weekIds.length) return {};
+  try {
+    const { data } = await supabase.rpc("emoji_reaction_counts", { wids: weekIds });
+    const out: EmojiReactions = {};
+    for (const r of data ?? []) {
+      const w = (out[r.week_id] ??= emptyReactions());
+      if (r.slot >= 1 && r.slot <= 4) {
+        w.counts[r.slot] = Number(r.n);
+        if (r.mine) w.mine = r.slot;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** The reaction icons out of «תוכן האתר» (symbol + the meaning shown on hover); an empty symbol or a hyphen drops the slot. */
+export function reactionSlots(copy: Record<string, string>): { slot: number; symbol: string; label: string }[] {
+  const out: { slot: number; symbol: string; label: string }[] = [];
+  for (let s = 1; s <= 4; s++) {
+    const symbol = (copy[`emoji.react.${s}.symbol`] ?? "").trim();
+    if (!symbol || symbol === "-") continue;
+    out.push({ slot: s, symbol, label: (copy[`emoji.react.${s}.label`] ?? "").trim() });
+  }
+  return out;
 }
 
 /** The public URL of an uploaded picture (bucket "emoji" is public). */
@@ -30,7 +69,7 @@ export async function listEmojiWeeks(supabase: SupabaseClient<Database>, limit =
   try {
     const { data } = await supabase
       .from("emoji_weeks")
-      .select("id, week_start, symbol, name, description, poem, image_path, song_title, song_url, animate")
+      .select("id, week_start, symbol, name, description, poem, image_path, song_title, song_url, song_path, animate")
       .eq("published", true)
       .lte("week_start", todayIsrael())
       .order("week_start", { ascending: false })

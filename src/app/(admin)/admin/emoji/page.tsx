@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { todayIsrael } from "@/lib/emoji";
+import { getContent } from "@/lib/content";
 import { EmojiForm } from "./emoji-form";
 import { EmojiWeekRow } from "./emoji-row";
 
@@ -15,8 +16,27 @@ export const metadata = { title: "אִימוּגִ'י" };
 export default async function AdminEmojiPage() {
   await requireAdmin();
   const admin = createAdminClient();
-  const { data: weeks } = await admin.from("emoji_weeks").select("*").order("week_start", { ascending: false }).order("created_at", { ascending: false });
+  const [{ data: weeks }, { data: rx }, c] = await Promise.all([
+    admin.from("emoji_weeks").select("*").order("week_start", { ascending: false }).order("created_at", { ascending: false }),
+    admin.from("emoji_reactions").select("week_id, slot"),
+    getContent(),
+  ]);
   const rows = weeks ?? [];
+  // Icon reactions per week (the team, 22.12): «N הגיבו · 🙂 2 · 😉 1», the symbols as «תוכן האתר» has them.
+  const perWeek = new Map<string, number[]>();
+  for (const r of rx ?? []) {
+    const a = perWeek.get(r.week_id) ?? [0, 0, 0, 0, 0];
+    if (r.slot >= 1 && r.slot <= 4) a[r.slot] += 1;
+    perWeek.set(r.week_id, a);
+  }
+  const reactionLine = (id: string): string => {
+    const a = perWeek.get(id);
+    if (!a) return "";
+    const total = a.reduce((x, y) => x + y, 0);
+    const parts: string[] = [];
+    for (let s = 1; s <= 4; s++) if (a[s]) parts.push(`${c.get(`emoji.react.${s}.symbol`)} ${a[s]}`);
+    return `${total === 1 ? "1 הגיבה" : `${total} הגיבו`} · ${parts.join(" · ")}`;
+  };
   const today = todayIsrael();
   const currentId = rows.find((w) => w.published && w.week_start <= today)?.id ?? null;
 
@@ -30,7 +50,7 @@ export default async function AdminEmojiPage() {
           הפינה בצד ימין של הפורום (ובטלפון – מתחת לכפתורים): כל שבוע סמל אחד עם השם שנתנו לו, משפט הסבר (מוצג כציטוט, בלי תווית), שיר קצר, תמונה וקישור לשיר אמיתי. החברות רואות את האימוג׳י של השבוע הנוכחי ומדפדפות בחיצים לשבועות הקודמים. אימוג׳י עם תאריך עתידי מחכה עד שהשבוע שלו מתחיל.
         </p>
         <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "#3A1530", background: "#FFF4E8", border: "2px solid #F5D7BD", borderRadius: 14, padding: "10px 14px" }}>
-          <b>הסמל:</b> מדביקים אימוג׳י בשדה (במחשב: מקש Windows + נקודה פותח את לוח האימוג׳ים). «להנפיש» = הסמל מתנדנד בעדינות; אפשר לכבות לכל סמל בנפרד.
+          <b>הסמל:</b> מדביקים אימוג׳י בשדה (במחשב: מקש Windows + נקודה פותח את לוח האימוג׳ים). «להנפיש» = הסמל מתנדנד בעדינות; אפשר לכבות לכל סמל בנפרד. <b>קבצים:</b> תמונה או GIF עד 12MB; את השיר אפשר לצרף כקישור, כקובץ (MP3 / M4A, עד 25MB – מתנגן בכרטיס) או שניהם.
         </p>
         <EmojiForm defaultWeekStart={today} />
       </div>
@@ -44,7 +64,7 @@ export default async function AdminEmojiPage() {
         </div>
         {rows.length === 0 && <span style={{ fontSize: 15, color: "#6A4558" }}>עוד אין אימוג׳י. הראשון מחכה בטופס.</span>}
         {rows.map((w) => (
-          <EmojiWeekRow key={w.id} w={w} current={w.id === currentId} defaultWeekStart={today} />
+          <EmojiWeekRow key={w.id} w={w} current={w.id === currentId} defaultWeekStart={today} reactions={reactionLine(w.id)} />
         ))}
       </div>
     </section>

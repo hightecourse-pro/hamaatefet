@@ -84,7 +84,7 @@ export interface UsageStats {
 export async function usageStats(since: string | null): Promise<UsageStats> {
   const admin = createAdminClient();
   const gte = <T extends { gte: (c: string, v: string) => T }>(q: T) => (since ? q.gte("created_at", since) : q);
-  const [rows, { data: profiles }, posts, qa, comments, cheques, regs, messages] = await Promise.all([
+  const [rows, { data: profiles }, posts, qa, comments, cheques, regs, messages, reactions] = await Promise.all([
     visitStats(since),
     admin.from("profiles").select("id, first_name, last_name, role, status"),
     gte(admin.from("posts").select("id", { count: "exact", head: true }).eq("kind", "thread")),
@@ -93,6 +93,7 @@ export async function usageStats(since: string | null): Promise<UsageStats> {
     gte(admin.from("hosting_proposals").select("id", { count: "exact", head: true })),
     gte(admin.from("registrations").select("event_id", { count: "exact", head: true })),
     gte(admin.from("team_messages").select("id", { count: "exact", head: true })),
+    (since ? admin.from("emoji_reactions").select("week_id", { count: "exact", head: true }).gte("at", since) : admin.from("emoji_reactions").select("week_id", { count: "exact", head: true })),
   ]);
   const people = new Map((profiles ?? []).map((p) => [p.id, p]));
   const isMember = (id: string) => people.get(id)?.role === "member";
@@ -133,6 +134,7 @@ export async function usageStats(since: string | null): Promise<UsageStats> {
     content: [
       { label: "דיונים שנפתחו", count: posts.count ?? 0 },
       { label: "שאלות ותשובות שפורסמו", count: qa.count ?? 0 },
+      { label: "תגובות לאימוג׳י", count: reactions.count ?? 0 },
       { label: "תגובות", count: comments.count ?? 0 },
       { label: "צ׳קים שנחתמו במיליונרית", count: cheques.count ?? 0 },
       { label: "הרשמות למפגשים", count: regs.count ?? 0 },

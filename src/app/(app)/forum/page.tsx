@@ -6,7 +6,7 @@ import { EmojiPanel } from "@/components/emoji-panel";
 import { getContent } from "@/lib/content";
 import { lines as splitLines } from "@/lib/copy";
 import { textToRich } from "@/lib/rich-text";
-import { listEmojiWeeks } from "@/lib/emoji";
+import { listEmojiWeeks, listEmojiReactions } from "@/lib/emoji";
 import { ThreadRow, type ThreadSummary } from "./thread-row";
 import { NewThreadBar } from "./new-thread-bar";
 import type { QaPrefill } from "./qa-composer";
@@ -33,6 +33,7 @@ export default async function ForumPage({ searchParams }: { searchParams: Promis
 
   const [{ data: sectionsRaw }, weeks] = await Promise.all([supabase.from("forum_sections").select("*").eq("visible", true).order("sort_order"), listEmojiWeeks(supabase)]);
   const sections = sectionsRaw ?? [];
+  const reactions = await listEmojiReactions(supabase, weeks.map((w) => w.id));
   const current = sections.find((s) => s.key === sectionParam)?.key ?? "all";
   const currentSection = sections.find((s) => s.key === current) ?? null;
 
@@ -91,7 +92,7 @@ export default async function ForumPage({ searchParams }: { searchParams: Promis
 
       <main style={{ maxWidth: 1100, margin: "0 auto", padding: "0 24px 56px" }}>
         <div className="forum-grid">
-          {weeks.length > 0 && <EmojiPanel weeks={weeks} place="side" copy={emojiCopy} />}
+          {weeks.length > 0 && <EmojiPanel weeks={weeks} place="side" copy={emojiCopy} reactions={reactions} />}
           <div className="forum-col">
             <nav aria-label={c.get("forum.title")} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: -22, position: "relative" }}>
               {tiles.map((s) => {
@@ -138,7 +139,7 @@ export default async function ForumPage({ searchParams }: { searchParams: Promis
               copy={copy}
             />
 
-            {weeks.length > 0 && <EmojiPanel weeks={weeks} place="inline" copy={emojiCopy} />}
+            {weeks.length > 0 && <EmojiPanel weeks={weeks} place="inline" copy={emojiCopy} reactions={reactions} />}
 
             <section aria-labelledby="feed" style={{ background: "#FFFFFF", border: "2px solid #F0E2D8", borderRadius: 22, overflow: "hidden" }}>
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: 8, padding: "14px 16px 10px" }}>

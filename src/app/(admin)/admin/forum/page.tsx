@@ -51,9 +51,9 @@ export default async function AdminForumPage() {
   if (posts?.length) {
     const ids = posts.map((p) => p.id);
     const authorOf = new Map(posts.map((p) => [p.id, p.author_id]));
-    const [{ data: cs }, { data: vs }] = await Promise.all([admin.from("comments").select("post_id").in("post_id", ids), admin.from("post_views").select("post_id, user_id").in("post_id", ids)]);
+    const [{ data: cs }, { data: vs }] = await Promise.all([admin.from("comments").select("post_id").in("post_id", ids), admin.from("post_views").select("post_id, user_id, views").in("post_id", ids)]);
     for (const x of cs ?? []) counts.set(x.post_id, (counts.get(x.post_id) ?? 0) + 1);
-    for (const x of vs ?? []) if (authorOf.get(x.post_id) !== x.user_id) views.set(x.post_id, (views.get(x.post_id) ?? 0) + 1);
+    for (const x of vs ?? []) if (authorOf.get(x.post_id) !== x.user_id) views.set(x.post_id, (views.get(x.post_id) ?? 0) + x.views);
   }
 
   return (

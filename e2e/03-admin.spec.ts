@@ -130,6 +130,23 @@ test.describe("admin", () => {
     await expect(member.getByRole("button", { name: "שולחת", exact: true })).toBeVisible();
     await page.goto(qaUrl);
     await expect(page.getByTestId("thread-views")).toContainText("1 צפו");
+    // Counted again only when she comes back after a new comment (the team, 22.12): a plain return stays 1; after the team's reply it is 2.
+    await member.goto(qaUrl);
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.getByTestId("thread-views")).toContainText("1 צפו");
+    // The editor is a client component: on the slow staging it may not be live yet right after a reload, so the reply is retried until it
+    // lands in the comments list (the typed text alone, still in the editor, is not the posted comment).
+    const posted = page.getByRole("region", { name: "התגובות" }).getByText("QA תגובה של הצוות").first();
+    await expect(async () => {
+      await page.locator('[data-rich-editor="comment"]').click();
+      await page.keyboard.type("QA תגובה של הצוות");
+      await page.getByRole("button", { name: "שולחת", exact: true }).click();
+      await expect(posted).toBeVisible({ timeout: 12000 });
+    }).toPass({ timeout: 60000 });
+    await member.goto(qaUrl);
+    await expect(member.getByRole("region", { name: "התגובות" }).getByText("QA תגובה של הצוות").first()).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId("thread-views")).toContainText("2 צפו");
     // Seven days later (the window set on the database): closed for the members, still open for the team.
     const db = await serviceClient();
     const { error: closeErr } = await db.from("posts").update({ closes_at: new Date(Date.now() - 60_000).toISOString() }).eq("title", "QA שאלה").eq("kind", "qa");
@@ -217,11 +234,16 @@ test.describe("admin", () => {
     await form.locator('textarea[name="poem"]').fill("QA שורה של בלון");
     await form.locator('input[name="song_title"]').fill("QA שיר הבלון");
     await form.locator('input[name="song_url"]').fill("https://example.com/qa-balloon");
+    // The picture and the song file go straight from the browser into the bucket (27.12).
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+    await form.locator('input[name="image"]').setInputFiles({ name: "qa-balloon.png", mimeType: "image/png", buffer: png });
+    await form.locator('input[name="song"]').setInputFiles({ name: "qa-balloon.mp3", mimeType: "audio/mpeg", buffer: Buffer.alloc(4096, 7) });
     await form.getByRole("button", { name: "הוספה" }).click();
-    await expect(form.getByRole("status")).toContainText("האימוג׳י נוסף");
+    await expect(form.getByRole("status")).toContainText("האימוג׳י נוסף", { timeout: 20000 });
     const row = page.locator('[data-testid="emoji-row"]', { hasText: "QA בלון" });
     await expect(row).toBeVisible();
     await expect(row).toContainText("השבוע");
+    await expect(row).toContainText("קובץ שיר");
 
     const memberCtx = await browser.newContext({ storageState: STATE.member });
     const member = await memberCtx.newPage();
@@ -230,7 +252,16 @@ test.describe("admin", () => {
     await expect(side.getByTestId("emoji-name")).toHaveText("QA בלון");
     await expect(side.getByText("QA עולה למעלה")).toBeVisible();
     await expect(side.getByRole("link", { name: /QA שיר הבלון/ })).toHaveAttribute("href", "https://example.com/qa-balloon");
+    await expect(side.getByTestId("emoji-song")).toHaveAttribute("src", /\/object\/public\/emoji\/[0-9a-f-]{36}\.mp3$/);
+    await expect(side.locator('img[src*="/object/public/emoji/"]')).toHaveAttribute("src", /\.png$/);
     await expect(side.getByText(/^1 מתוך \d+$/)).toBeVisible();
+    // Her icon reaction reaches the team's list (the team, 22.12) – once the server has answered her click.
+    const saved = member.waitForResponse((r) => r.request().method() === "POST" && /\/forum(\?|$)/.test(r.url()) && r.ok());
+    await side.getByTestId("emoji-react-2").click();
+    await expect(side.getByTestId("emoji-react-2")).toHaveAttribute("aria-pressed", "true");
+    await saved;
+    await page.reload();
+    await expect(row.getByTestId("emoji-reactions")).toHaveText("1 הגיבה · 😐 1");
 
     await row.getByRole("button", { name: "עריכה" }).click();
     const edit = row.getByTestId("emoji-edit-form");

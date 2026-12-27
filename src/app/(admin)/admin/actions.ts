@@ -467,9 +467,13 @@ export async function setMembersCheques(all: boolean): Promise<AdminState> {
 
 // ───────────────────────── «אִימוּגִ'י» of the week ─────────────────────────
 
-const EMOJI_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+/** The team's files reach the bucket from the browser (emoji-form.tsx); the action only gets their names, and checks they are really there. */
+async function emojiFileArrived(admin: ReturnType<typeof createAdminClient>, path: string): Promise<boolean> {
+  const { data } = await admin.storage.from("emoji").list("", { limit: 5, search: path });
+  return (data ?? []).some((o) => o.name === path);
+}
 
-/** One week's emoji – new (id null) or edited: symbol, name, explanation, poem, picture, song, animation, week, published. */
+/** One week's emoji – new (id null) or edited: symbol, name, explanation, poem, picture, song (link and/or file), animation, week, published. */
 export async function saveEmojiWeek(id: string | null, _prev: AdminState, fd: FormData): Promise<AdminState> {
   await requireAdmin();
   const symbol = String(fd.get("symbol") ?? "").trim().slice(0, 16);
@@ -482,34 +486,34 @@ export async function saveEmojiWeek(id: string | null, _prev: AdminState, fd: Fo
   const animate = fd.get("animate") === "on";
   const published = fd.get("published") === "on";
   const removeImage = fd.get("remove_image") === "on";
-  const file = fd.get("image");
+  const removeSong = fd.get("remove_song") === "on";
+  const imageNew = String(fd.get("image_path") ?? "").trim();
+  const songNew = String(fd.get("song_path") ?? "").trim();
   if (!symbol) return { error: "הדביקי את האימוג׳י (הסמל)." };
   if (!name) return { error: "תני לאימוג׳י שם." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(week_start)) return { error: "בחרי את תאריך תחילת השבוע." };
   if (song_url && !/^https?:\/\/\S+$/i.test(song_url)) return { error: "קישור השיר צריך להתחיל ב-https://" };
+  if (imageNew && !/^[0-9a-f-]{36}\.(jpg|png|webp|gif)$/.test(imageNew)) return { error: "התמונה לא זוהתה, נסי להעלות שוב." };
+  if (songNew && !/^[0-9a-f-]{36}\.(mp3|m4a|aac|ogg|wav)$/.test(songNew)) return { error: "קובץ השיר לא זוהה, נסי להעלות שוב." };
   const admin = createAdminClient();
-  let image_path: string | undefined;
-  if (file instanceof File && file.size > 0) {
-    const ext = EMOJI_TYPES[file.type];
-    if (!ext) return { error: "תמונה: JPG, PNG, WebP או GIF בלבד." };
-    if (file.size > 5 * 1024 * 1024) return { error: "התמונה גדולה מ-5MB." };
-    const path = `${crypto.randomUUID()}.${ext}`;
-    const { error: upErr } = await admin.storage.from("emoji").upload(path, file, { contentType: file.type, cacheControl: "31536000" });
-    if (upErr) return { error: `ההעלאה נכשלה: ${upErr.message}` };
-    image_path = path;
-  } else if (removeImage) image_path = "";
-  const patch = { symbol, name, description, poem, song_title, song_url, week_start, animate, published, ...(image_path !== undefined ? { image_path } : {}) };
-  let old: string | null = null;
-  if (id) {
-    const { data: before } = await admin.from("emoji_weeks").select("image_path").eq("id", id).maybeSingle();
-    old = before?.image_path ?? null;
-    const { error } = await admin.from("emoji_weeks").update(patch).eq("id", id);
-    if (error) return { error: "לא הצלחנו לשמור." };
-  } else {
-    const { error } = await admin.from("emoji_weeks").insert({ ...patch, image_path: image_path ?? "" });
-    if (error) return { error: "לא הצלחנו לשמור." };
+  const fresh = [imageNew, songNew].filter(Boolean);
+  for (const p of fresh) if (!(await emojiFileArrived(admin, p))) return { error: "הקובץ לא הגיע לאחסון, נסי להעלות שוב." };
+  const image_path = imageNew ? imageNew : removeImage ? "" : undefined;
+  const song_path = songNew ? songNew : removeSong ? "" : undefined;
+  const patch = { symbol, name, description, poem, song_title, song_url, week_start, animate, published, ...(image_path !== undefined ? { image_path } : {}), ...(song_path !== undefined ? { song_path } : {}) };
+  const before = id ? (await admin.from("emoji_weeks").select("image_path, song_path").eq("id", id).maybeSingle()).data : null;
+  const { error } = id
+    ? await admin.from("emoji_weeks").update(patch).eq("id", id)
+    : await admin.from("emoji_weeks").insert({ ...patch, image_path: image_path ?? "", song_path: song_path ?? "" });
+  if (error) {
+    if (fresh.length) await admin.storage.from("emoji").remove(fresh);
+    return { error: "לא הצלחנו לשמור." };
   }
-  if (old && image_path !== undefined && old !== image_path) await admin.storage.from("emoji").remove([old]);
+  // A replaced or removed file leaves the bucket.
+  const gone: string[] = [];
+  if (before?.image_path && image_path !== undefined && before.image_path !== image_path) gone.push(before.image_path);
+  if (before?.song_path && song_path !== undefined && before.song_path !== song_path) gone.push(before.song_path);
+  if (gone.length) await admin.storage.from("emoji").remove(gone);
   revalidatePath("/forum");
   revalidateAdmin();
   return { error: null, ok: id ? "נשמר." : "האימוג׳י נוסף." };
@@ -528,10 +532,11 @@ export async function setEmojiPublished(id: string, published: boolean): Promise
 export async function deleteEmojiWeek(id: string): Promise<AdminState> {
   await requireAdmin();
   const admin = createAdminClient();
-  const { data: w } = await admin.from("emoji_weeks").select("image_path").eq("id", id).maybeSingle();
+  const { data: w } = await admin.from("emoji_weeks").select("image_path, song_path").eq("id", id).maybeSingle();
   const { error } = await admin.from("emoji_weeks").delete().eq("id", id);
   if (error) return { error: "לא הצלחנו למחוק." };
-  if (w?.image_path) await admin.storage.from("emoji").remove([w.image_path]);
+  const files = [w?.image_path, w?.song_path].filter((p): p is string => !!p);
+  if (files.length) await admin.storage.from("emoji").remove(files);
   revalidatePath("/forum");
   revalidateAdmin();
   return { error: null, ok: "נמחק." };
