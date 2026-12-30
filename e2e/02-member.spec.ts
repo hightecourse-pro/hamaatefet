@@ -153,6 +153,8 @@ test.describe("member flows", () => {
     await wink.hover();
     await expect(wink.locator(".emoji-tip")).toHaveText("נמסתי");
     await expect(wink.locator(".emoji-tip")).toHaveCSS("opacity", "1");
+    // The icon is a fixed picture (the owner, 30.12): the same on every device, no empty box on Windows 10.
+    await expect(wink.locator("img")).toHaveAttribute("src", "/reactions/1fae0.svg");
     let ack = saved();
     await wink.click();
     await expect(wink).toHaveAttribute("aria-pressed", "true");

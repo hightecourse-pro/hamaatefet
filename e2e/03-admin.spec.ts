@@ -261,7 +261,8 @@ test.describe("admin", () => {
     await expect(side.getByTestId("emoji-react-2")).toHaveAttribute("aria-pressed", "true");
     await saved;
     await page.reload();
-    await expect(row.getByTestId("emoji-reactions")).toHaveText("1 הגיבה · 😐 1");
+    await expect(row.getByTestId("emoji-reactions")).toHaveText("1 הגיבה · 1");
+    await expect(row.getByTestId("emoji-reactions").locator("img")).toHaveAttribute("src", "/reactions/1f610.svg");
 
     await row.getByRole("button", { name: "עריכה" }).click();
     const edit = row.getByTestId("emoji-edit-form");
