@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
+import { REACTION_ICON_HEXES } from "./reaction-icons";
 
 /** One week's «אִימוּגִ'י»: the symbol, the name the team gave it, a one-line explanation, a short poem, a picture and a real song (a link, a file, or both). */
 export interface EmojiWeek {
@@ -52,6 +53,22 @@ export function reactionSlots(copy: Record<string, string>): { slot: number; sym
     out.push({ slot: s, symbol, label: (copy[`emoji.react.${s}.label`] ?? "").trim() });
   }
   return out;
+}
+
+/** The code points of an emoji as Noto names its file: hex joined by "_", without the FE0F presentation selector. */
+export function emojiHex(symbol: string): string {
+  return [...symbol].map((c) => c.codePointAt(0) ?? 0).filter((cp) => cp !== 0xfe0f).map((cp) => cp.toString(16)).join("_");
+}
+
+/** The fixed picture of a reaction emoji (/public/reactions, Noto Color Emoji), or null when it must come from the device's font. */
+export function reactionIconSrc(symbol: string): string | null {
+  const hex = emojiHex(symbol.trim());
+  return REACTION_ICON_HEXES.has(hex) ? `/reactions/${hex}.svg` : null;
+}
+
+/** Every emoji that has a fixed picture – shown to the team in ניהול › אִימוּגִ'י. */
+export function reactionIconSymbols(): string[] {
+  return [...REACTION_ICON_HEXES].map((h) => h.split("_").map((x) => String.fromCodePoint(parseInt(x, 16))).join(""));
 }
 
 /** The public URL of an uploaded picture (bucket "emoji" is public). */

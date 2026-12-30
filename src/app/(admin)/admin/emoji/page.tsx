@@ -1,6 +1,8 @@
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { todayIsrael } from "@/lib/emoji";
+import type { ReactNode } from "react";
+import { reactionIconSymbols, todayIsrael } from "@/lib/emoji";
+import { ReactionIcon } from "@/components/reaction-icon";
 import { getContent } from "@/lib/content";
 import { EmojiForm } from "./emoji-form";
 import { EmojiWeekRow } from "./emoji-row";
@@ -29,13 +31,27 @@ export default async function AdminEmojiPage() {
     if (r.slot >= 1 && r.slot <= 4) a[r.slot] += 1;
     perWeek.set(r.week_id, a);
   }
-  const reactionLine = (id: string): string => {
+  const reactionLine = (id: string): ReactNode => {
     const a = perWeek.get(id);
-    if (!a) return "";
+    if (!a) return null;
     const total = a.reduce((x, y) => x + y, 0);
-    const parts: string[] = [];
-    for (let s = 1; s <= 4; s++) if (a[s]) parts.push(`${c.get(`emoji.react.${s}.symbol`)} ${a[s]}`);
-    return `${total === 1 ? "1 הגיבה" : `${total} הגיבו`} · ${parts.join(" · ")}`;
+    const parts: ReactNode[] = [];
+    for (let s = 1; s <= 4; s++) {
+      if (!a[s]) continue;
+      parts.push(
+        <span key={s} style={{ display: "inline-flex", alignItems: "center", gap: 3, verticalAlign: "middle" }}>
+          <ReactionIcon symbol={c.get(`emoji.react.${s}.symbol`)} size={16} /> {a[s]}
+        </span>
+      );
+    }
+    return (
+      <>
+        {total === 1 ? "1 הגיבה" : `${total} הגיבו`}
+        {parts.map((p, i) => (
+          <span key={i}> · {p}</span>
+        ))}
+      </>
+    );
   };
   const today = todayIsrael();
   const currentId = rows.find((w) => w.published && w.week_start <= today)?.id ?? null;
@@ -50,7 +66,13 @@ export default async function AdminEmojiPage() {
           הפינה בצד ימין של הפורום (ובטלפון – מתחת לכפתורים): כל שבוע סמל אחד עם השם שנתנו לו, משפט הסבר (מוצג כציטוט, בלי תווית), שיר קצר, תמונה וקישור לשיר אמיתי. החברות רואות את האימוג׳י של השבוע הנוכחי ומדפדפות בחיצים לשבועות הקודמים. אימוג׳י עם תאריך עתידי מחכה עד שהשבוע שלו מתחיל.
         </p>
         <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "#3A1530", background: "#FFF4E8", border: "2px solid #F5D7BD", borderRadius: 14, padding: "10px 14px" }}>
-          <b>הסמל:</b> מדביקים אימוג׳י בשדה (במחשב: מקש Windows + נקודה פותח את לוח האימוג׳ים). «להנפיש» = הסמל מתנדנד בעדינות; אפשר לכבות לכל סמל בנפרד. <b>קבצים:</b> תמונה או GIF עד 12MB; את השיר אפשר לצרף כקישור, כקובץ (MP3 / M4A, עד 25MB – מתנגן בכרטיס) או שניהם.
+          <b>הסמל:</b> מדביקים אימוג׳י בשדה (במחשב: מקש Windows + נקודה פותח את לוח האימוג׳ים). «להנפיש» = הסמל מתנדנד בעדינות; אפשר לכבות לכל סמל בנפרד. <b>קבצים:</b> תמונה או GIF עד 12MB; את השיר אפשר לצרף כקישור, כקובץ (MP3 / M4A, עד 25MB – מתנגן בכרטיס) או שניהם. <b>אייקוני התגובה:</b> סמל מהרשימה הזו מצויר זהה בכל מכשיר (בלי ריבוע ריק במחשבי Windows ישנים):{" "}
+          {reactionIconSymbols().map((s) => (
+            <span key={s} title={s} style={{ display: "inline-block", verticalAlign: "middle", margin: "0 2px" }}>
+              <ReactionIcon symbol={s} size={18} />
+            </span>
+          ))}
+          ; אימוג׳י אחר יוצג בגופן של המכשיר.
         </p>
         <EmojiForm defaultWeekStart={today} />
       </div>

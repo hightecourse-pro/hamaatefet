@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { emojiImageUrl, emptyReactions, reactionSlots, type EmojiReactions, type EmojiWeek, type WeekReactions } from "@/lib/emoji";
+import { ReactionIcon } from "@/components/reaction-icon";
 import { civilDateLabel } from "@/lib/hebrew";
 import { tx, type Copy } from "@/lib/copy";
 import { reactEmoji } from "@/app/(app)/forum/actions";
@@ -115,7 +116,7 @@ export function EmojiPanel({ weeks, place, copy, reactions }: { weeks: EmojiWeek
               const mine = r.mine === s.slot;
               return (
                 <button key={s.slot} type="button" className={"emoji-react" + (mine ? " is-mine" : "")} aria-pressed={mine} aria-label={s.label} data-testid={`emoji-react-${s.slot}`} onClick={() => react(s.slot)}>
-                  <span aria-hidden="true">{s.symbol}</span>
+                  <ReactionIcon symbol={s.symbol} />
                   {n > 0 && <span className="emoji-react-count">{n}</span>}
                   <span className="emoji-tip" aria-hidden="true">
                     {s.label}
